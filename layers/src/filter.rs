@@ -1,6 +1,9 @@
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
-use arrow_array::{BooleanArray, RecordBatch, RecordBatchOptions};
+use arrow_array::{BooleanArray, RecordBatch, RecordBatchOptions, builder::BooleanBufferBuilder};
 use arrow_schema::{DataType, Schema, SchemaRef};
 use arrow_select::{filter::filter_record_batch, nullif::nullif};
 use datafusion::{common::DFSchema, logical_expr::Expr, physical_expr::PhysicalExpr};
@@ -248,8 +251,14 @@ where
     }
 }
 
+enum FilterTarget {
+    Row,
+    // Slot in cell_outputs, or None for a validated but unprojected target.
+    Cell(Option<usize>),
+}
+
 struct PlannedFilterRule {
-    target: Option<usize>,
+    target: FilterTarget,
     predicate: Arc<dyn PhysicalExpr>,
 }
 
@@ -257,6 +266,7 @@ struct FilterPlan {
     schema: SchemaRef,
     output: ResolvedProjection,
     rules: Vec<PlannedFilterRule>,
+    cell_outputs: Vec<usize>,
 }
 
 impl FilterPlan {
@@ -264,17 +274,29 @@ impl FilterPlan {
         let mut output = ResolvedProjection::resolve(&schema, projection)?;
         let input = DFSchema::try_from(schema.clone()).map_err(crate::error::filter_plan_error)?;
         let planner = crate::expression::ExpressionPlanner::new();
+        let mut cell_outputs = Vec::new();
+        let mut cell_slots = HashMap::new();
         let rules = rules
             .iter()
             .map(|rule| {
                 let target = match rule {
-                    FilterRule::Row(_) => None,
+                    FilterRule::Row(_) => FilterTarget::Row,
                     FilterRule::Cell { column, .. } => {
                         let index = schema
                             .index_of(column)
                             .map_err(|error| crate::error::filter_plan_error(error.into()))?;
                         crate::validation::validate_cell_filter_target(schema.field(index))?;
-                        Some(index)
+                        let output = match &output.indices {
+                            Some(indices) => indices.iter().position(|&source| source == index),
+                            None => Some(index),
+                        };
+                        FilterTarget::Cell(output.map(|output| {
+                            *cell_slots.entry(output).or_insert_with(|| {
+                                let slot = cell_outputs.len();
+                                cell_outputs.push(output);
+                                slot
+                            })
+                        }))
                     }
                 };
                 let compiled = planner
@@ -297,11 +319,7 @@ impl FilterPlan {
             .iter()
             .enumerate()
             .map(|(index, field)| {
-                let source = output
-                    .indices
-                    .as_ref()
-                    .map_or(index, |indices| indices[index]);
-                if rules.iter().any(|rule| rule.target == Some(source)) {
+                if cell_slots.contains_key(&index) {
                     Arc::new(field.as_ref().clone().with_nullable(true))
                 } else {
                     field.clone()
@@ -316,6 +334,7 @@ impl FilterPlan {
             schema,
             output,
             rules,
+            cell_outputs,
         })
     }
 
@@ -346,8 +365,16 @@ impl FilterPlan {
         if batch.num_rows() == 0 {
             return Ok(None);
         }
-        let mut keep = vec![true; batch.num_rows()];
-        let mut cells = Vec::new();
+        let mut keep: Option<Vec<bool>> = None;
+        let mut cells: Vec<_> = self
+            .cell_outputs
+            .iter()
+            .map(|_| {
+                let mut reject = BooleanBufferBuilder::new(batch.num_rows());
+                reject.append_n(batch.num_rows(), false);
+                reject
+            })
+            .collect();
         for PlannedFilterRule { target, predicate } in &self.rules {
             let values = predicate
                 .evaluate(&batch)
@@ -358,19 +385,25 @@ impl FilterPlan {
                 .downcast_ref::<BooleanArray>()
                 .ok_or_else(|| crate::error::filter_predicate_type(values.data_type()))
                 .map_err(crate::error::filter_error)?;
-            if let Some(target) = target {
-                let reject = BooleanArray::from(
-                    mask.iter()
-                        .map(|value| value != Some(true))
-                        .collect::<Vec<_>>(),
-                );
-                cells.push((*target, reject));
-            } else {
-                for (keep, value) in keep.iter_mut().zip(mask.iter()) {
-                    *keep &= value == Some(true);
+            match target {
+                FilterTarget::Row => {
+                    let keep = keep.get_or_insert_with(|| vec![true; batch.num_rows()]);
+                    for (keep, value) in keep.iter_mut().zip(mask.iter()) {
+                        *keep &= value == Some(true);
+                    }
                 }
+                FilterTarget::Cell(Some(slot)) => {
+                    for (row, value) in mask.iter().enumerate() {
+                        if value != Some(true) {
+                            cells[*slot].set_bit(row, true);
+                        }
+                    }
+                }
+                // Evaluation and type/length validation still run for hidden targets.
+                FilterTarget::Cell(None) => {}
             }
         }
+
         // Predicate-only columns are no longer needed; filter only the output.
         let batch = project_batch(
             batch,
@@ -381,15 +414,12 @@ impl FilterPlan {
             batch
         } else {
             let mut columns = batch.columns().to_vec();
-            for (target, reject) in cells {
-                let output = match &self.output.indices {
-                    Some(indices) => indices.iter().position(|&index| index == target),
-                    None => Some(target),
-                };
-                if let Some(index) = output {
-                    columns[index] = nullif(columns[index].as_ref(), &reject)
-                        .map_err(crate::error::filter_error)?;
-                }
+            for (&index, mut reject) in self.cell_outputs.iter().zip(cells) {
+                columns[index] = nullif(
+                    columns[index].as_ref(),
+                    &BooleanArray::new(reject.finish(), None),
+                )
+                .map_err(crate::error::filter_error)?;
             }
             RecordBatch::try_new_with_options(
                 self.output.schema.clone(),
@@ -398,8 +428,11 @@ impl FilterPlan {
             )
             .map_err(crate::error::filter_error)?
         };
-        let batch = filter_record_batch(&batch, &BooleanArray::from(keep))
-            .map_err(crate::error::filter_error)?;
+        let batch = match keep {
+            Some(keep) => filter_record_batch(&batch, &BooleanArray::from(keep))
+                .map_err(crate::error::filter_error)?,
+            None => batch,
+        };
         Ok((batch.num_rows() != 0).then_some(batch))
     }
 }
