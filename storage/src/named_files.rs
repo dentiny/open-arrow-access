@@ -28,6 +28,17 @@ impl<A> NamedFileAccessor<A> {
     }
 }
 
+impl<A> NamedFileAccessor<A> {
+    fn resolve(&self, mut request: ByteReadRequest) -> Result<ByteReadRequest> {
+        request.object = self
+            .files
+            .get(request.object.locator())
+            .ok_or_else(crate::error::unknown_named_file)?
+            .clone();
+        Ok(request)
+    }
+}
+
 #[async_trait]
 impl<A> Accessor for NamedFileAccessor<A>
 where
@@ -44,23 +55,11 @@ where
     }
 
     async fn open_sequential(&self, request: ByteReadRequest) -> Result<Box<dyn ByteReader>> {
-        let object = self
-            .files
-            .get(request.object.locator())
-            .ok_or_else(crate::error::unknown_named_file)?;
-        self.inner
-            .open_sequential(ByteReadRequest::new(object.clone()).with_options(request.options))
-            .await
+        self.inner.open_sequential(self.resolve(request)?).await
     }
 
     async fn open(&self, request: ByteReadRequest) -> Result<Box<dyn ByteReader>> {
-        let object = self
-            .files
-            .get(request.object.locator())
-            .ok_or_else(crate::error::unknown_named_file)?;
-        self.inner
-            .open(ByteReadRequest::new(object.clone()).with_options(request.options))
-            .await
+        self.inner.open(self.resolve(request)?).await
     }
 }
 

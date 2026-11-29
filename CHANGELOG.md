@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve known-length and suffix-prefetch hints when resolving named files.
+
 ## 0.22.2 - 2026-11-27
 
 - Allow host extensions to disable bundled DuckDB through the `duckdb-bundled` feature, avoiding a second embedded DuckDB engine while preserving standalone defaults.
