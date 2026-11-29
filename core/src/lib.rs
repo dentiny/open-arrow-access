@@ -33,6 +33,7 @@ mod record_batch;
 mod record_batch_builder;
 mod record_stream;
 mod request;
+mod retained_reader;
 mod statistics;
 mod stream_reader;
 mod validation;
