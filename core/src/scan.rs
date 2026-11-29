@@ -117,6 +117,33 @@ impl ScanPlan {
         StreamReader::records(batches, self.metadata, self.ordering)
     }
 
+    /// Lazily transform each successfully opened partition reader.
+    ///
+    /// Replace only the output schema and partition openers; source identity,
+    /// ordering, execution settings and discovery flags are retained. Construction
+    /// neither polls discovery nor opens readers. The transform is cloned per
+    /// partition and runs only when that partition is awaited, so it may own
+    /// per-partition state while sharing immutable plans through an `Arc`.
+    ///
+    /// The caller must ensure transformed reader metadata and batches match
+    /// `schema`, and preserve the plan's declared operations and ordering.
+    /// Discovery EOF or errors release discovery state; opener and transform
+    /// errors propagate unchanged. Dropping the plan releases unpolled openers.
+    pub fn map_readers<F>(mut self, schema: crate::SchemaRef, transform: F) -> Self
+    where
+        F: FnOnce(Box<dyn RecordReader>) -> Result<Box<dyn RecordReader>> + Clone + Send + 'static,
+    {
+        let partitions = into_stream(Box::new(StreamReader::new(self.partitions, ())));
+        self.partitions = partitions
+            .map_ok(move |partition| {
+                let transform = transform.clone();
+                Box::pin(async move { transform(partition.await?) }) as ScanPartition
+            })
+            .boxed();
+        self.metadata.schema = schema;
+        self
+    }
+
     /// Plan an already known ordered partition list without opening its readers.
     pub fn new(metadata: RecordMetadata, partitions: Vec<ScanPartition>) -> Self {
         Self::from_iter(metadata, partitions)
