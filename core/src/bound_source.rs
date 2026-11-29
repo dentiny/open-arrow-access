@@ -1,7 +1,6 @@
-use std::sync::Mutex;
-
 use crate::{
-    Accessor, Error, ErrorKind, RecordMetadata, RecordReader, Result, SchemaRef, async_trait,
+    Accessor, RecordMetadata, RecordReader, Result, SchemaRef, async_trait,
+    retained_reader::RetainedReader,
 };
 
 /// A typed record selection bound to its initial metadata and schema.
@@ -17,8 +16,7 @@ use crate::{
 /// are spawned. Returned readers own their state and outlive this source.
 pub struct BoundSource {
     selection: Box<dyn BoundSelection>,
-    metadata: RecordMetadata,
-    reader: Mutex<Option<Box<dyn RecordReader>>>,
+    retained: RetainedReader,
 }
 
 /// A saved accessor and typed request behind a common record-reader interface.
@@ -76,22 +74,20 @@ impl BoundSource {
         A::Request: Clone + Sync + 'static,
     {
         let reader = accessor.open(request.clone()).await?;
-        let metadata = reader.metadata().clone();
         Ok(Self {
             selection: Box::new(Selection { accessor, request }),
-            metadata,
-            reader: Mutex::new(Some(reader)),
+            retained: RetainedReader::new(reader),
         })
     }
 
     /// Metadata established by binding, available without polling the reader.
     pub fn metadata(&self) -> &RecordMetadata {
-        &self.metadata
+        &self.retained.metadata
     }
 
     /// The bound output schema, including its metadata.
     pub fn schema(&self) -> SchemaRef {
-        self.metadata.schema.clone()
+        self.retained.metadata.schema.clone()
     }
 
     /// Take the initial reader once, then reopen independently with the bound request.
@@ -100,28 +96,11 @@ impl BoundSource {
     /// share a reader cursor. Schema drift returns Decode before yielding the new
     /// reader, while accessor and subsequent stream errors pass through unchanged.
     pub async fn reader(&self) -> Result<Box<dyn RecordReader>> {
-        let initial = self
-            .reader
-            .lock()
-            .map_err(|_| {
-                Error::new(
-                    ErrorKind::Io,
-                    "bound_source_reader",
-                    "bound source state is poisoned",
-                )
-            })?
-            .take();
-        let reader = match initial {
+        let reader = match self.retained.take()? {
             Some(reader) => reader,
             None => self.selection.open().await?,
         };
-        crate::validate_schema(&reader.metadata().schema, &self.metadata.schema, || {
-            Error::new(
-                ErrorKind::Decode,
-                "bound_source_reader",
-                "source schema differs from the schema fixed at bind",
-            )
-        })?;
+        self.retained.validate(reader.as_ref())?;
         Ok(reader)
     }
 }
