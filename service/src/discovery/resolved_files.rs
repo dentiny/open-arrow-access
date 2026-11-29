@@ -51,6 +51,10 @@ where
         self.accessor.capability()
     }
 
+    async fn open_sequential(&self, request: ByteReadRequest) -> Result<Box<dyn ByteReader>> {
+        self.accessor.open_sequential(request).await
+    }
+
     async fn open(&self, request: ByteReadRequest) -> Result<Box<dyn ByteReader>> {
         self.accessor.open(request).await
     }

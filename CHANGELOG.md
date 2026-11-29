@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Preserve known-length and suffix-prefetch hints when resolving named files.
+- Preserve sequential opening through resolved provider file namespaces.
 
 ## 0.22.2 - 2026-11-27
 
