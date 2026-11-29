@@ -130,14 +130,39 @@ impl HttpTransport for PrefixTransport {
         if let HttpPrefixResponse::Short(length) = response_kind {
             // The caller cannot poll the bounded service stream to EOF for a
             // short object: CompleteReader would reject its legal short range.
-            // Drain and validate here, before that wrapper, retaining at most
-            // the requested prefix and releasing transport permits normally.
-            let buffer = PrefixReader::collect(response.body_mut(), length, true).await?;
-            *response.body_mut() = HttpBody::new(
-                futures::stream::once(std::future::ready(Ok(buffer))),
-                Some(length),
-            );
+            // Validate EOF before yielding the final bytes, but do so lazily:
+            // draining here puts the entire download inside Read::open's I/O
+            // timeout, even when the response is making steady progress.
+            if length == 0 {
+                PrefixReader::collect(response.body_mut(), 0, true).await?;
+            } else {
+                let body = std::mem::replace(
+                    response.body_mut(),
+                    HttpBody::new(futures::stream::empty(), Some(0)),
+                );
+                *response.body_mut() = validated_short_body(body, length);
+            }
         }
         Ok(response)
     }
+}
+
+fn validated_short_body(body: HttpBody, length: u64) -> HttpBody {
+    let stream = futures::stream::try_unfold((body, length), |(mut body, remaining)| async move {
+        let buffer = oio::ReadStream::read(&mut body).await?;
+        validation::validate_prefix_chunk_length(buffer.len() as u64, remaining)?;
+        if buffer.is_empty() {
+            validation::validate_prefix_read_length(0, remaining)?;
+            return Ok(None);
+        }
+        let remaining = remaining - buffer.len() as u64;
+        if remaining == 0 {
+            // PrefixReader stops at the declared short length, so check for
+            // excess bytes/late errors before handing it the last chunk.
+            // The returned stream's per-read timeout still covers this wait.
+            PrefixReader::collect(&mut body, 0, true).await?;
+        }
+        Ok(Some((buffer, (body, remaining))))
+    });
+    HttpBody::new(Box::pin(stream), Some(length))
 }
