@@ -1,21 +1,15 @@
 use crate::{BytePosition, ByteReader, Bytes};
 use futures::{
-    future::BoxFuture,
+    StreamExt,
     io::{AsyncBufRead, AsyncRead},
+    stream::{self, BoxStream},
 };
 use std::{
     io,
     pin::Pin,
     sync::{Arc, Mutex},
-    task::{Context, Poll},
+    task::{Context, Poll, ready},
 };
-
-type Fetch = BoxFuture<'static, (Box<dyn ByteReader>, io::Result<Option<Bytes>>)>;
-enum InputState {
-    Ready(Box<dyn ByteReader>),
-    Reading(Fetch),
-    Finished,
-}
 
 /// A position observer. Marking records the first subsequently consumed byte,
 /// including when a buffered chunk or a compression frame ends at the mark.
@@ -42,10 +36,9 @@ impl PositionObserver {
 }
 /// Buffered input whose position advances only when bytes are consumed.
 pub struct PositionedAsyncRead {
-    input: InputState,
+    input: BoxStream<'static, io::Result<Bytes>>,
     bytes: Bytes,
     observer: PositionObserver,
-    operation: &'static str,
 }
 /// Construct without I/O. Each chunk retains its own coordinate origin.
 pub fn into_positioned_async_read(
@@ -54,11 +47,23 @@ pub fn into_positioned_async_read(
 ) -> PositionedAsyncRead {
     let observer = PositionObserver::default();
     observer.0.lock().unwrap().current = reader.position();
+    let positions = observer.clone();
+    let input = stream::try_unfold(
+        (reader, positions),
+        move |(mut reader, positions)| async move {
+            // Capture the next chunk's origin before reading; consumption alone
+            // advances it until the chunk is exhausted.
+            positions.0.lock().unwrap().current = reader.position();
+            let bytes = crate::next_nonempty(reader.as_mut(), || crate::empty_chunk(operation))
+                .await
+                .map_err(crate::error::byte_input_error)?;
+            Ok(bytes.map(|bytes| (bytes, (reader, positions))))
+        },
+    );
     PositionedAsyncRead {
-        input: InputState::Ready(reader),
+        input: input.boxed(),
         bytes: Bytes::new(),
         observer,
-        operation,
     }
 }
 impl PositionedAsyncRead {
@@ -73,33 +78,10 @@ impl AsyncBufRead for PositionedAsyncRead {
     fn poll_fill_buf(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<&[u8]>> {
         let this = self.get_mut();
         if this.bytes.is_empty() {
-            let mut pending = match std::mem::replace(&mut this.input, InputState::Finished) {
-                InputState::Ready(mut reader) => {
-                    this.observer.0.lock().unwrap().current = reader.position();
-                    let operation = this.operation;
-                    Box::pin(async move {
-                        let result =
-                            crate::next_nonempty(reader.as_mut(), || crate::empty_chunk(operation))
-                                .await
-                                .map_err(crate::error::byte_input_error);
-                        (reader, result)
-                    }) as Fetch
-                }
-                InputState::Reading(pending) => pending,
-                InputState::Finished => return Poll::Ready(Ok(&this.bytes)),
-            };
-            let (reader, result) = match pending.as_mut().poll(cx) {
-                Poll::Pending => {
-                    this.input = InputState::Reading(pending);
-                    return Poll::Pending;
-                }
-                Poll::Ready(result) => result,
-            };
-            let Some(bytes) = result? else {
+            let Some(bytes) = ready!(this.input.as_mut().poll_next(cx)).transpose()? else {
                 return Poll::Ready(Ok(&this.bytes));
             };
             this.bytes = bytes;
-            this.input = InputState::Ready(reader);
         }
         Poll::Ready(Ok(&this.bytes))
     }
