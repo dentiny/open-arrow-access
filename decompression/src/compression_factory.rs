@@ -1,4 +1,9 @@
-use std::{collections::BTreeMap, fmt, num::NonZeroUsize, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    num::NonZeroUsize,
+    sync::{Arc, OnceLock},
+};
 
 use open_arrow_access_core::{
     ByteReadRequest, ByteReader, Capability, Error, ErrorKind, FactoryToken, ReaderFactory,
@@ -76,6 +81,13 @@ impl fmt::Debug for CompressionFactory {
 
 impl Default for CompressionFactory {
     fn default() -> Self {
+        static DEFAULT: OnceLock<CompressionFactory> = OnceLock::new();
+        DEFAULT.get_or_init(Self::builtins).clone()
+    }
+}
+
+impl CompressionFactory {
+    fn builtins() -> Self {
         let mut factory = Self {
             registrations: Arc::new(BTreeMap::new()),
             chunk_size: crate::layer::DEFAULT_CHUNK_SIZE,
@@ -95,9 +107,7 @@ impl Default for CompressionFactory {
         builtin!("zstd", Zstd, crate::zstd::Zstd, ["zst", "zstd"]);
         factory
     }
-}
 
-impl CompressionFactory {
     pub fn new() -> Self {
         Self::default()
     }
