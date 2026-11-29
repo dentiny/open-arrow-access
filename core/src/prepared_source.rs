@@ -1,12 +1,9 @@
 use std::{num::NonZeroUsize, sync::Arc};
 
-use futures::StreamExt;
-
 use crate::{
     Accessor, BoundSource, Error, ErrorKind, ReadOptions, ReadOptionsProvider, RecordMetadata,
-    RecordReader, Result, ScanPartition, ScanPlan, ScanPlanner, ScanStatistics, SchemaRef,
-    StatisticsProvider, StreamReader, async_trait, into_stream, schema_checked_reader,
-    validate_schema,
+    RecordReader, Result, ScanPlan, ScanPlanner, ScanStatistics, SchemaRef, StatisticsProvider,
+    async_trait, schema_checked_reader, validate_schema,
 };
 
 /// A typed selection with a complete bound schema and execution-time read options.
@@ -267,28 +264,14 @@ impl PreparedSource {
     /// without [`ScanPlanner`] cannot use this planning path.
     pub async fn plan_scan(&self, options: ReadOptions) -> Result<ScanPlan> {
         let schema = options.resolve_projection(&self.schema())?.schema;
-        let mut plan = self.selection.plan_scan(options).await?;
+        let plan = self.selection.plan_scan(options).await?;
         validate_schema(
             &plan.metadata.schema,
             &schema,
             crate::error::prepared_schema_mismatch,
         )?;
-        // Reuse terminal stream cleanup without polling discovery or openers.
-        let partitions = into_stream(Box::new(StreamReader::new(plan.partitions, ())));
-        plan.partitions = partitions
-            .map(move |partition| {
-                let schema = schema.clone();
-                partition.map(|partition| {
-                    Box::pin(async move {
-                        schema_checked_reader(
-                            partition.await?,
-                            schema,
-                            crate::error::prepared_schema_mismatch,
-                        )
-                    }) as ScanPartition
-                })
-            })
-            .boxed();
-        Ok(plan)
+        Ok(plan.map_readers(schema.clone(), move |reader| {
+            schema_checked_reader(reader, schema, crate::error::prepared_schema_mismatch)
+        }))
     }
 }

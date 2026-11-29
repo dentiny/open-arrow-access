@@ -2,10 +2,9 @@ use std::{collections::HashSet, sync::Arc};
 
 use arrow_schema::{DataType, SchemaRef};
 use datafusion::logical_expr::Expr;
-use futures::StreamExt;
 use open_arrow_access_core::{
-    Accessor, Layer, ReadOptionsProvider, RecordCapability, RecordReader, Result, ScanPartition,
-    ScanPlan, ScanPlanner, async_trait,
+    Accessor, Layer, ReadOptionsProvider, RecordCapability, RecordReader, Result, ScanPlan,
+    ScanPlanner, async_trait,
 };
 
 use crate::validation;
@@ -344,7 +343,7 @@ where
             return self.inner.plan_scan(request).await;
         }
         let (output_options, planned) = self.prepare_request(&mut request)?;
-        let mut scan = self.inner.plan_scan(request).await?;
+        let scan = self.inner.plan_scan(request).await?;
         let plan = Arc::new(match planned {
             Some(plan) => plan,
             None => SchemaEvolutionPlan::new(
@@ -358,17 +357,8 @@ where
             &scan.metadata.schema,
             &plan.source_schema,
         )?;
-        scan.metadata.schema = plan.target_schema.clone();
-        scan.partitions = scan
-            .partitions
-            .map(move |partition| {
-                let plan = plan.clone();
-                partition.map(|partition| {
-                    Box::pin(async move { plan.into_shared_reader(partition.await?) })
-                        as ScanPartition
-                })
-            })
-            .boxed();
-        Ok(scan)
+        Ok(scan.map_readers(plan.target_schema.clone(), move |reader| {
+            plan.into_shared_reader(reader)
+        }))
     }
 }

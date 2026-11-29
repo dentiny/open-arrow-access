@@ -7,11 +7,11 @@ use arrow_array::{BooleanArray, RecordBatch, RecordBatchOptions, builder::Boolea
 use arrow_schema::{DataType, Schema, SchemaRef};
 use arrow_select::{filter::filter_record_batch, nullif::nullif};
 use datafusion::{common::DFSchema, logical_expr::Expr, physical_expr::PhysicalExpr};
-use futures::{StreamExt, TryStreamExt, future};
+use futures::{TryStreamExt, future};
 use open_arrow_access_core::{
     Accessor, Layer, ReadOptionsProvider, RecordCapability, RecordMetadata, RecordReader,
-    ResolvedProjection, Result, ScanPartition, ScanPlan, ScanPlanner, async_trait, into_stream,
-    project_batch, validate_schema,
+    ResolvedProjection, Result, ScanPlan, ScanPlanner, async_trait, into_stream, project_batch,
+    validate_schema,
 };
 
 /// A Boolean expression deciding whether to retain a row or a cell.
@@ -235,19 +235,9 @@ where
             return self.inner.plan_scan(request).await;
         }
         let projection = self.prepare_request(&mut request);
-        let mut scan = self.inner.plan_scan(request).await?;
+        let scan = self.inner.plan_scan(request).await?;
         let plan = self.plan(scan.metadata.schema.clone(), projection.as_deref())?;
-        scan.metadata.schema = plan.output.schema.clone();
-        scan.partitions = scan
-            .partitions
-            .map(move |partition| {
-                let plan = plan.clone();
-                partition.map(|partition| {
-                    Box::pin(async move { plan.wrap(partition.await?) }) as ScanPartition
-                })
-            })
-            .boxed();
-        Ok(scan)
+        Ok(scan.map_readers(plan.output.schema.clone(), move |reader| plan.wrap(reader)))
     }
 }
 

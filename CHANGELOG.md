@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `ScanPlan::map_readers` to transform lazy partition readers while preserving scan policies.
+
 - Preserve known-length and suffix-prefetch hints when resolving named files.
 
 ## 0.22.2 - 2026-11-27
