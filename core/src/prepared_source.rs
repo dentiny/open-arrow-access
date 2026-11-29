@@ -1,9 +1,11 @@
-use std::{num::NonZeroUsize, sync::Arc};
+use std::num::NonZeroUsize;
+
+use futures::future::BoxFuture;
 
 use crate::{
-    Accessor, BoundSource, Error, ErrorKind, ReadOptions, ReadOptionsProvider, RecordMetadata,
-    RecordReader, Result, ScanPlan, ScanPlanner, ScanStatistics, SchemaRef, StatisticsProvider,
-    async_trait, schema_checked_reader, validate_schema,
+    Accessor, Error, ErrorKind, ReadOptions, ReadOptionsProvider, RecordMetadata, RecordReader,
+    Result, ScanPlan, ScanPlanner, ScanStatistics, SchemaRef, StatisticsProvider, async_trait,
+    retained_reader::RetainedReader, schema_checked_reader, validate_schema,
 };
 
 /// A typed selection with a complete bound schema and execution-time read options.
@@ -15,33 +17,67 @@ use crate::{
 /// No runtime or producer tasks are created.
 pub struct PreparedSource {
     selection: Box<dyn PreparedSelection>,
-    bound: BoundSource,
+    retained: RetainedReader,
     batch_size: NonZeroUsize,
-    statistics: Option<Box<dyn PreparedStatistics>>,
 }
 
-/// Erased access to a saved selection and its optional partition planner.
+/// One erased selection owns the request and all retained optional operations.
 #[async_trait]
 trait PreparedSelection: Send + Sync {
-    /// Open the saved selection with the supplied common read options.
-    /// The caller validates the returned reader against the bound schema.
     async fn open(&self, options: ReadOptions) -> Result<Box<dyn RecordReader>>;
-
-    /// Plan the saved selection with the supplied common read options.
-    /// Sources may perform planning I/O; returned partition openers remain lazy.
-    /// The default rejects planning when its interface was not retained.
-    async fn plan_scan(&self, _options: ReadOptions) -> Result<ScanPlan> {
-        Err(Error::new(
-            ErrorKind::Unsupported,
-            "prepared_source_plan",
-            "prepare_plannable is required to retain partition planning",
-        ))
-    }
+    async fn plan_scan(&self, options: ReadOptions) -> Result<ScanPlan>;
+    async fn statistics(&self, options: ReadOptions) -> Result<ScanStatistics>;
 }
+
+type Planner<A> = for<'a> fn(&'a A, <A as Accessor>::Request) -> BoxFuture<'a, Result<ScanPlan>>;
+type Statistics<A> =
+    for<'a> fn(&'a A, <A as Accessor>::Request) -> BoxFuture<'a, Result<ScanStatistics>>;
 
 struct Selection<A: Accessor> {
     accessor: A,
     request: A::Request,
+    planner: Option<Planner<A>>,
+    statistics: Option<Statistics<A>>,
+}
+
+impl<A: Accessor> Selection<A> {
+    fn new(accessor: A, request: A::Request) -> Self {
+        Self {
+            accessor,
+            request,
+            planner: None,
+            statistics: None,
+        }
+    }
+
+    fn with_planning(mut self) -> Self
+    where
+        A: ScanPlanner,
+    {
+        self.planner =
+            Some(|accessor, request| Box::pin(async move { accessor.plan_scan(request).await }));
+        self
+    }
+
+    fn with_statistics(mut self) -> Self
+    where
+        A: StatisticsProvider,
+    {
+        self.statistics =
+            Some(|accessor, request| Box::pin(async move { accessor.statistics(request).await }));
+        self
+    }
+}
+
+impl<A: Accessor> Selection<A>
+where
+    A::Request: Clone + ReadOptionsProvider,
+{
+    fn request(&self, options: ReadOptions) -> A::Request {
+        let mut request = self.request.clone();
+        *request.read_options_mut() = options;
+        request
+    }
 }
 
 #[async_trait]
@@ -50,56 +86,28 @@ where
     A: Accessor<Reader = dyn RecordReader>,
     A::Request: Clone + Sync + ReadOptionsProvider,
 {
-    /// Clone the saved request and replace only its common read options.
     async fn open(&self, options: ReadOptions) -> Result<Box<dyn RecordReader>> {
-        let mut request = self.request.clone();
-        *request.read_options_mut() = options;
-        self.accessor.open(request).await
-    }
-}
-
-/// Optional metadata inspection retained independently of the reader cursor.
-#[async_trait]
-trait PreparedStatistics: Send + Sync {
-    async fn statistics(&self, options: ReadOptions) -> Result<ScanStatistics>;
-}
-
-#[async_trait]
-impl<A> PreparedStatistics for Selection<A>
-where
-    A: StatisticsProvider,
-    A::Request: Clone + Sync + ReadOptionsProvider,
-{
-    async fn statistics(&self, options: ReadOptions) -> Result<ScanStatistics> {
-        let mut request = self.request.clone();
-        *request.read_options_mut() = options;
-        self.accessor.statistics(request).await
-    }
-}
-
-struct PlannableSelection<A: Accessor>(Selection<A>);
-
-#[async_trait]
-impl<A> PreparedSelection for PlannableSelection<A>
-where
-    A: ScanPlanner,
-    A::Request: Clone + Sync + ReadOptionsProvider,
-{
-    /// Use the accessor's ordinary open path for a normal scan.
-    async fn open(&self, options: ReadOptions) -> Result<Box<dyn RecordReader>> {
-        self.0.open(options).await
+        self.accessor.open(self.request(options)).await
     }
 
-    /// Forward planning while retaining the accessor's ordering requirement.
     async fn plan_scan(&self, options: ReadOptions) -> Result<ScanPlan> {
-        let mut request = self.0.request.clone();
-        *request.read_options_mut() = options;
-        Ok(self
-            .0
-            .accessor
-            .plan_scan(request)
+        let planner = self.planner.ok_or_else(|| {
+            Error::new(
+                ErrorKind::Unsupported,
+                "prepared_source_plan",
+                "prepare_plannable is required to retain partition planning",
+            )
+        })?;
+        Ok(planner(&self.accessor, self.request(options))
             .await?
-            .require_ordering(self.0.accessor.capability().ordering))
+            .require_ordering(self.accessor.capability().ordering))
+    }
+
+    async fn statistics(&self, options: ReadOptions) -> Result<ScanStatistics> {
+        match self.statistics {
+            Some(statistics) => statistics(&self.accessor, self.request(options)).await,
+            None => Ok(ScanStatistics::default()),
+        }
     }
 }
 
@@ -132,26 +140,20 @@ impl PreparedSource {
         A: Accessor<Reader = dyn RecordReader> + 'static,
         A::Request: Clone + Sync + ReadOptionsProvider + 'static,
     {
-        Self::prepare_with(accessor, request, |accessor, request| {
-            Box::new(Selection { accessor, request })
-        })
-        .await
+        Self::prepare_with(Selection::new(accessor, request)).await
     }
 
     /// Prepare a source while retaining its optional [`ScanPlanner`] interface.
     ///
-    /// Like [`Self::prepare`], this retains the first unprojected reader through
-    /// [`BoundSource`]. [`Self::scan`] still executes the accessor's `open` path;
+    /// Like [`Self::prepare`], this retains the first unprojected reader.
+    /// [`Self::scan`] still executes the accessor's `open` path;
     /// [`Self::plan_scan`] explicitly exposes its independent partitions.
     pub async fn prepare_plannable<A>(accessor: A, request: A::Request) -> Result<Self>
     where
         A: ScanPlanner + 'static,
         A::Request: Clone + Sync + ReadOptionsProvider + 'static,
     {
-        Self::prepare_with(accessor, request, |accessor, request| {
-            Box::new(PlannableSelection(Selection { accessor, request }))
-        })
-        .await
+        Self::prepare_with(Selection::new(accessor, request).with_planning()).await
     }
 
     /// Prepare a source while retaining its optional metadata statistics interface.
@@ -163,10 +165,7 @@ impl PreparedSource {
         A: StatisticsProvider + 'static,
         A::Request: Clone + Sync + ReadOptionsProvider + 'static,
     {
-        let accessor = Arc::new(accessor);
-        let mut source = Self::prepare(accessor.clone(), request.clone()).await?;
-        source.statistics = Some(Box::new(Selection { accessor, request }));
-        Ok(source)
+        Self::prepare_with(Selection::new(accessor, request).with_statistics()).await
     }
 
     /// Retain both independent partition planning and metadata statistics.
@@ -179,10 +178,12 @@ impl PreparedSource {
         A: ScanPlanner + StatisticsProvider + 'static,
         A::Request: Clone + Sync + ReadOptionsProvider + 'static,
     {
-        let accessor = Arc::new(accessor);
-        let mut source = Self::prepare_plannable(accessor.clone(), request.clone()).await?;
-        source.statistics = Some(Box::new(Selection { accessor, request }));
-        Ok(source)
+        Self::prepare_with(
+            Selection::new(accessor, request)
+                .with_planning()
+                .with_statistics(),
+        )
+        .await
     }
 
     /// Inspect the saved selection without polling or taking the retained reader.
@@ -195,41 +196,32 @@ impl PreparedSource {
     /// constructor. Provider errors propagate rather than becoming unknown sizes.
     pub async fn statistics(&self, options: ReadOptions) -> Result<ScanStatistics> {
         options.resolve_projection(&self.schema())?;
-        match &self.statistics {
-            Some(selection) => selection.statistics(options).await,
-            None => Ok(ScanStatistics::default()),
-        }
+        self.selection.statistics(options).await
     }
 
-    async fn prepare_with<A>(
-        accessor: A,
-        mut request: A::Request,
-        selection: impl FnOnce(Arc<A>, A::Request) -> Box<dyn PreparedSelection>,
-    ) -> Result<Self>
+    async fn prepare_with<A>(mut selection: Selection<A>) -> Result<Self>
     where
         A: Accessor<Reader = dyn RecordReader> + 'static,
         A::Request: Clone + Sync + ReadOptionsProvider + 'static,
     {
-        request.read_options_mut().projection = None;
-        let batch_size = request.read_options().batch_size;
-        let accessor = Arc::new(accessor);
-        let bound = BoundSource::bind(accessor.clone(), request.clone()).await?;
+        selection.request.read_options_mut().projection = None;
+        let batch_size = selection.request.read_options().batch_size;
+        let reader = selection.accessor.open(selection.request.clone()).await?;
         Ok(Self {
-            selection: selection(accessor, request),
-            bound,
+            selection: Box::new(selection),
+            retained: RetainedReader::new(reader),
             batch_size,
-            statistics: None,
         })
     }
 
     /// Complete metadata established by preparation, without polling rows.
     pub fn metadata(&self) -> &RecordMetadata {
-        self.bound.metadata()
+        &self.retained.metadata
     }
 
     /// Complete unprojected schema against which every scan is validated.
     pub fn schema(&self) -> SchemaRef {
-        self.bound.schema()
+        self.retained.metadata.schema.clone()
     }
 
     /// Open an independent scan with execution-time batch size and projection.
@@ -242,11 +234,18 @@ impl PreparedSource {
     /// bound schema, including schema metadata; drift returns `Decode`.
     pub async fn scan(&self, options: ReadOptions) -> Result<Box<dyn RecordReader>> {
         let schema = options.resolve_projection(&self.schema())?.schema;
-        let reader = if options.projection.is_none() && options.batch_size == self.batch_size {
-            self.bound.reader().await?
+        let compatible = options.projection.is_none() && options.batch_size == self.batch_size;
+        let reader = if compatible {
+            match self.retained.take()? {
+                Some(reader) => reader,
+                None => self.selection.open(options).await?,
+            }
         } else {
             self.selection.open(options).await?
         };
+        if compatible {
+            self.retained.validate(reader.as_ref())?;
+        }
         schema_checked_reader(reader, schema, crate::error::prepared_schema_mismatch)
     }
 
