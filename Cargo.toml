@@ -54,7 +54,7 @@ percent-encoding = "2"
 quick-xml = { version = "0.42", features = ["serialize"] }
 regex = "1"
 reqwest = { version = "0.13.5", default-features = false }
-rstest = "0.28"
+rstest = "0.29"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 tar = { version = "0.4.46", default-features = false }
