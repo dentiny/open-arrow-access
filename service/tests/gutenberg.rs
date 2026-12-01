@@ -89,8 +89,25 @@ mod file_concurrency {
         assert_eq!(observed.lock().unwrap().active, 0);
         let batch = reader.next().await.unwrap().unwrap();
         assert_eq!(batch["raw_rdf"].as_binary::<i64>().value(0), raw);
+        assert!(
+            !batch
+                .schema()
+                .field_with_name("raw_rdf")
+                .unwrap()
+                .metadata()
+                .contains_key(open_arrow_access_core::BLOB_METADATA_KEY)
+        );
         let files = batch["files"].as_list::<i32>().value(0);
         let entries = files.as_struct();
+        assert!(
+            !entries
+                .fields()
+                .find("data")
+                .unwrap()
+                .1
+                .metadata()
+                .contains_key(open_arrow_access_core::BLOB_METADATA_KEY)
+        );
         let uris = [
             "https://example.invalid/42.txt",
             "https://example.invalid/42.zip",
@@ -366,7 +383,7 @@ async fn books_keep_original_bytes_rdf_and_file_order() {
         assert_eq!(batch["raw_rdf"].as_binary::<i64>().value(0), raw);
         let entries = batch["files"].as_list::<i32>().value(0);
         let entries = entries.as_struct();
-        let requests = observed.requests.lock().unwrap();
+        let requests = observed.requests.lock().unwrap().clone();
         let uris = [
             "https://example.invalid/42.txt",
             "https://example.invalid/42.zip",
@@ -380,7 +397,6 @@ async fn books_keep_original_bytes_rdf_and_file_order() {
             assert_eq!(requests[i].object.locator(), uri);
             assert_eq!(requests[i].options, options);
         }
-        drop(requests);
         let formats = entries["format"].as_list::<i32>().value(1);
         assert_eq!(
             formats.as_string::<i32>().iter().collect::<Vec<_>>(),

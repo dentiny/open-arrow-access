@@ -206,22 +206,20 @@ files: List<Struct<
 >>
 ```
 
-### Blob fields passed to open-arrow-sink
+### Already-materialized payload bytes
 
-`book_schema()` marks exactly these binary payload leaves with Arrow field
-metadata `open-arrow-sink:blob = "bytes"`:
+`book_schema()` exposes these ordinary, unmarked `LargeBinary` payload leaves:
 
 | Field | Payload |
 | --- | --- |
 | `files[].data` | Every advertised original file, including TXT, HTML, PDF, EPUB, images and unknown formats |
 | `raw_rdf` | The complete original RDF catalogue document, including unmapped properties |
 
-Pass the reader's schema and batches unchanged to `open-arrow-sink`. Its Lance
-sink discovers the markers recursively through the `files` list/struct and
-converts the leaves to native logical Blob values. The source still emits
-`LargeBinary` bytes; it does not construct a Lance extension type or choose
-inline/packed/dedicated storage. Nested array fields carry the same metadata as
-the declared schema, including after projection.
+These bytes have already been read by the source. Passing the schema and batches
+unchanged to a sink preserves ordinary binary columns. A consumer that wants
+native Blob storage must select it explicitly; the source does not choose
+inline/packed/dedicated storage. Nested array fields match the declared schema,
+including after projection.
 
 `files[].uri`, MIME types, sizes and all typed book metadata remain ordinary
 fields. The URI is provenance for bytes already read, not another blob to

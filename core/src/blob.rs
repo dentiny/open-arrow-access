@@ -10,6 +10,8 @@ pub const BLOB_URI_VALUE: &str = "uri";
 pub const BLOB_METADATA_VALUE: &str = "true";
 
 /// Declare an existing binary payload, preserving type, nullability and metadata.
+/// This is an explicit caller opt-in; built-in readers leave materialized bytes
+/// unmarked so selecting native Blob storage remains the consumer's decision.
 pub fn blob_bytes_field(field: Field) -> Field {
     annotate(field, BLOB_BYTES_VALUE)
 }

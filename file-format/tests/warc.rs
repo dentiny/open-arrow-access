@@ -194,6 +194,13 @@ async fn arrow_records_preserve_binary_bodies_source_and_projection() {
             }))
             .await
             .unwrap();
+        if let Ok(body) = reader.metadata().schema.field_with_name("body") {
+            assert!(
+                !body
+                    .metadata()
+                    .contains_key(open_arrow_access_core::BLOB_METADATA_KEY)
+            );
+        }
         let mut bodies = Vec::new();
         let mut ids = Vec::new();
         let mut rows = 0;
@@ -491,6 +498,13 @@ async fn standard_headers_survive_sequential_parallel_and_positioned_projection(
         let readers: [Box<dyn RecordReader>; 3] = [sequential, parallel, positioned];
         for mut reader in readers {
             let schema = reader.metadata().schema.clone();
+            if let Ok(body) = schema.field_with_name("body") {
+                assert!(
+                    !body
+                        .metadata()
+                        .contains_key(open_arrow_access_core::BLOB_METADATA_KEY)
+                );
+            }
             assert_eq!(
                 schema.fields().len(),
                 projection.as_ref().map_or(22, Vec::len)

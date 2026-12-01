@@ -29,6 +29,14 @@ async fn filters_before_materialization_and_preserves_projection_and_provenance(
     let metadata = accessor.metadata(request.clone()).await.unwrap();
     let plan = accessor.plan_scan(request.clone()).await.unwrap();
     assert_eq!(metadata.schema, archive_schema());
+    assert!(
+        !metadata
+            .schema
+            .field_with_name("data")
+            .unwrap()
+            .metadata()
+            .contains_key(open_arrow_access::BLOB_METADATA_KEY)
+    );
     assert_eq!(metadata, plan.metadata);
     assert!(observed.requests.lock().unwrap().is_empty());
     let mut reader = plan.into_reader();
