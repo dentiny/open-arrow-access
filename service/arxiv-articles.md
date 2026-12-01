@@ -155,11 +155,11 @@ locator/provenance, rather than supplying only the outer TAR URI.
 
 ### Lance Blob V2 is a writer decision
 
-The reader emits Arrow `LargeBinary` with `open-arrow-sink:blob=bytes` on `data`.
-A blob-aware Lance sink consumes this annotation and converts the bytes to native
-Blob V2; writers that ignore the annotation still produce ordinary binary. Identity/path columns remain ordinary typed
-columns. This Rust reader has no Lance dependency and does not download blob
-URLs or choose the sink's physical layout.
+The reader emits ordinary Arrow `LargeBinary` on `data`, without a blob marker.
+The consumer may explicitly opt these bytes into native Blob V2 storage; passing
+the source schema unchanged preserves ordinary binary output. Identity/path
+columns remain ordinary typed columns. This Rust reader has no Lance dependency
+and does not download blob URLs or choose the sink's physical layout.
 
 Conceptually, the Blob V2 writer maps payload bytes to compact descriptors.
 Small payloads can remain inline; larger payloads can use Lance-owned sidecars.

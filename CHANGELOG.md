@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Leave already-materialized payload bytes unmarked in built-in readers, including WARC/Common Crawl bodies and nested Gutenberg files. Only selected external content URIs opt into blob ingestion; preserve all Arrow binary types and buffers.
+
 - Add `ScanPlan::map_readers` to transform lazy partition readers while preserving scan policies.
 
 - Preserve known-length and suffix-prefetch hints when resolving named files.

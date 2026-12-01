@@ -155,8 +155,8 @@ operator; they are distinct from this project's accessor layers.
 
 ## Source payload annotations
 
-See [source blob fields](blob-fields.md) for the exact annotated payload/URL paths,
-caller-owned schema boundaries and WARC BinaryView sink compatibility.
+See [source blob fields](blob-fields.md) for selected URL annotations, unmarked
+payload bytes and caller-owned schema boundaries.
 
 ### CSV preambles
 

@@ -56,6 +56,13 @@ async fn default_decoder_constructor_clones_non_clone_inputs_and_opens_independe
     drop(accessor);
     drop(cloned);
     let full_schema = full.metadata().schema.clone();
+    assert!(
+        !full_schema
+            .field_with_name("data")
+            .unwrap()
+            .metadata()
+            .contains_key(open_arrow_access_core::BLOB_METADATA_KEY)
+    );
     let full_batch = full.next().await.unwrap().unwrap();
     assert!(Arc::ptr_eq(&full_batch.schema(), &full_schema));
     assert_eq!(
