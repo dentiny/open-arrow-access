@@ -399,6 +399,11 @@ are accepted; credentials, queries, fragments, non-default ports and unsafe
 decoded paths are rejected. Unrecognized formats and missing files fail rather
 than dropping representations or falling back to the primary site.
 
+Generated aliases include `pdf.images` → `pg<ID>-images.pdf`, `pdf.noimages`
+→ `pg<ID>.pdf`, and `rst.gen` → `pg<ID>.rst`, all under `cache/epub/<ID>/`.
+These retain the advertised PDF variant or reStructuredText source; they do not
+convert another representation.
+
 Only byte requests are rewritten. Advertised URIs, RDF and payload bytes remain
 unchanged in book records. Metadata and sequential-open calls are delegated to
 the backend, preserving its ability to avoid eager stat/HEAD requests. The
