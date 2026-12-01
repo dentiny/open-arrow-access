@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.22.3 - 2026-11-30
+
+- Release all eight public workspace crates at 0.22.3 with aligned internal dependency requirements.
 - Leave already-materialized payload bytes unmarked in built-in readers, including WARC/Common Crawl bodies and nested Gutenberg files. Only selected external content URIs opt into blob ingestion; preserve all Arrow binary types and buffers.
 
 - Add `ScanPlan::map_readers` to transform lazy partition readers while preserving scan policies.
