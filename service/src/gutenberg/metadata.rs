@@ -63,24 +63,15 @@ fn convert_fields<'m>(
             DataType::List(item) => {
                 let values = column.as_list::<i32>().value(index);
                 if matches!(item.data_type(), DataType::Struct(_)) {
-                    let entries = values.as_struct().column(0).as_struct();
+                    let objects = values.as_struct();
+                    let entries = objects.column(0).as_struct();
                     if let Some(row) = row.as_deref_mut() {
                         row.append_structs(name, 0..entries.len(), |row, index| {
-                            convert_fields(
-                                mapping.children.iter().enumerate(),
-                                entries,
-                                index,
-                                Some(row),
-                            )
+                            convert_object(mapping, objects, index, Some(row))
                         })?;
                     } else {
                         for index in 0..entries.len() {
-                            convert_fields(
-                                mapping.children.iter().enumerate(),
-                                entries,
-                                index,
-                                None,
-                            )?;
+                            convert_object(mapping, objects, index, None)?;
                         }
                     }
                 } else {
@@ -106,6 +97,42 @@ fn convert_fields<'m>(
                 if let Some(row) = row.as_deref_mut() {
                     row.append(name, value)?;
                 }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn convert_object(
+    mapping: &Mapping,
+    objects: &StructArray,
+    index: usize,
+    row: Option<&mut RecordBatchRow<'_>>,
+) -> Result<()> {
+    let entries = objects.column(0).as_struct();
+    let reference = mapping
+        .reference
+        .and_then(|_| string_value(objects.column(1).as_string::<i32>(), index));
+    if !entries.is_null(index) {
+        if reference.is_some() {
+            return Err(decode(
+                "RDF property has both an inline object and a reference",
+            ));
+        }
+        return convert_fields(mapping.children.iter().enumerate(), entries, index, row);
+    }
+    let uri = reference
+        .filter(|uri| !uri.is_empty())
+        .ok_or_else(|| decode("RDF property requires an inline object or a nonempty reference"))?;
+    if let Some(row) = row {
+        for child in &mapping.children {
+            let name = child.field.name();
+            if Some(name.as_str()) == mapping.reference {
+                row.append(name, uri)?;
+            } else if matches!(child.field.data_type(), DataType::List(_)) {
+                row.append_list(name, std::iter::empty::<FieldValue<'_>>())?;
+            } else {
+                row.append(name, FieldValue::Null)?;
             }
         }
     }

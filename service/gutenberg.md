@@ -331,6 +331,12 @@ metadata, without downloading books or verifying extents. Record source is the
 RDF locator. Projection/order and byte options use standard `ReadRequest`
 settings; known mapped fields remain validated even when projected away.
 
+Creators may contain an inline `pgterms:agent` or an `rdf:resource` reference.
+References retain their exact URI, order and duplicates; their name and year
+fields are null and aliases are empty. The reader does not dereference agents,
+including definitions elsewhere in the RDF. Whole-book `raw_rdf` still retains
+the complete original document. Empty or ambiguous creator properties fail.
+
 ### Usage and results
 
 ```rust

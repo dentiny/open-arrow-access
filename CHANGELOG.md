@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retain Gutenberg `rdf:resource` creator references as URI-only authors without changing the metadata schema.
+
 ## 0.22.3 - 2026-11-30
 
 - Release all eight public workspace crates at 0.22.3 with aligned internal dependency requirements.

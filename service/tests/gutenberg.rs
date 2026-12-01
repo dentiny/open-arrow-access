@@ -314,6 +314,61 @@ async fn projection_reads_only_rdf_and_preserves_zero_column_rows() {
 }
 
 #[tokio::test]
+async fn retains_creator_references_in_order_without_fetching_agents() {
+    use open_arrow_access_service::gutenberg::{GutenbergBookDecoder, GutenbergBooks};
+    let raw = String::from_utf8(fixture!("gutenberg", "book.rdf").await)
+        .unwrap()
+        .replace(
+            "</d:creator>",
+            "</d:creator><d:creator r:resource=\"2009/agents/2\"/><d:creator r:resource=\"2009/agents/2\"/>",
+        );
+    let payloads = MemoryAccessor::new(b"original", 4);
+    let observed = payloads.observations.clone();
+    let books = GutenbergBooks::new(
+        MemoryAccessor::new(raw.as_bytes(), 17),
+        GutenbergBookDecoder::new(payloads),
+    );
+    let mut reader = books.open(request()).await.unwrap();
+    let batch = reader.next().await.unwrap().unwrap();
+    let creators = batch["creator"].as_list::<i32>().value(0);
+    let creators = creators.as_struct();
+    assert_eq!(creators.len(), 3);
+    assert_eq!(
+        creators["name"].as_string::<i32>().value(0),
+        "Example Author"
+    );
+    for index in [1, 2] {
+        assert_eq!(
+            creators["uri"].as_string::<i32>().value(index),
+            "2009/agents/2"
+        );
+        assert!(creators["name"].is_null(index));
+        assert!(creators["birthdate"].is_null(index));
+        assert!(creators["deathdate"].is_null(index));
+        assert!(creators["alias"].as_list::<i32>().value(index).is_empty());
+    }
+    assert_eq!(batch["raw_rdf"].as_binary::<i64>().value(0), raw.as_bytes());
+    assert_eq!(observed.requests.lock().unwrap().len(), 3);
+}
+
+#[rstest::rstest]
+#[case("<d:creator/>")]
+#[case("<d:creator r:resource=\"\"/>")]
+#[case("<d:creator r:resource=\"2009/agents/2\"><p:agent/></d:creator>")]
+#[tokio::test]
+async fn rejects_malformed_creator_references_under_projection(#[case] creator: &str) {
+    let raw = String::from_utf8(fixture!("gutenberg", "book.rdf").await)
+        .unwrap()
+        .replace("</d:creator>", &format!("</d:creator>{creator}"));
+    let accessor = GutenbergAccessor::with_default_decoder(MemoryAccessor::new(raw.as_bytes(), 17));
+    let mut reader = accessor
+        .open(request().with_projection(["ebook_id"]))
+        .await
+        .unwrap();
+    assert_eq!(reader.next().await.unwrap_err().kind(), ErrorKind::Decode);
+}
+
+#[tokio::test]
 async fn rejects_invalid_rdf_without_silently_dropping_rows() {
     for name in [
         "bad_ebook_id.rdf",

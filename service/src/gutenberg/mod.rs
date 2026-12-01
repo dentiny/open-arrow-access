@@ -64,6 +64,7 @@ struct Mapping {
     xml: XmlField,
     children: Vec<Mapping>,
     parser: Option<ScalarParser>,
+    reference: Option<&'static str>,
 }
 
 impl Mapping {
@@ -73,6 +74,7 @@ impl Mapping {
             xml,
             children: Vec::new(),
             parser: None,
+            reference: None,
         }
     }
 
@@ -105,26 +107,42 @@ fn numbers(name: &str, path: &str) -> Mapping {
     mapping
 }
 
-fn objects(name: &str, path: &str, container: &str, mappings: Vec<Mapping>) -> Mapping {
+fn objects(
+    name: &str,
+    path: &str,
+    container: &str,
+    mappings: Vec<Mapping>,
+    reference: Option<&'static str>,
+) -> Mapping {
     let fields: Vec<_> = mappings
         .iter()
         .map(|mapping| mapping.field.clone())
         .collect();
     let children = mappings.iter().map(|mapping| mapping.xml.clone()).collect();
+    let mut children = vec![XmlField::structure(
+        "value",
+        container,
+        reference.is_some(),
+        children,
+    )];
+    if reference.is_some() {
+        children.push(XmlField::new(
+            "reference",
+            "@r:resource",
+            DataType::Utf8,
+            true,
+        ));
+    }
     let xml = XmlField::list(
         name,
         ".",
         false,
-        XmlField::structure(
-            "item",
-            path,
-            false,
-            vec![XmlField::structure("value", container, false, children)],
-        ),
+        XmlField::structure("item", path, false, children),
     );
     let item = Arc::new(Field::new("item", DataType::Struct(fields.into()), false));
     Mapping {
         children: mappings,
+        reference,
         ..Mapping::new(Field::new(name, DataType::List(item), false), xml)
     }
 }
@@ -154,6 +172,7 @@ fn definitions() -> &'static Definitions {
                     scalar("birthdate", "p:birthdate", Int32, true),
                     scalar("deathdate", "p:deathdate", Int32, true),
                 ],
+                Some("uri"),
             ),
             strings("language", "d:language/r:Description/r:value"),
             objects(
@@ -164,6 +183,7 @@ fn definitions() -> &'static Definitions {
                     scalar("scheme", "a:memberOf/@r:resource", Utf8, true),
                     scalar("value", "r:value", Utf8, false),
                 ],
+                None,
             ),
             strings("bookshelf", "p:bookshelf/r:Description/r:value"),
             scalar("issued", "d:issued", Date32, true),
@@ -178,6 +198,7 @@ fn definitions() -> &'static Definitions {
                     numbers("extent_values", "d:extent"),
                     strings("modified_values", "d:modified"),
                 ],
+                None,
             ),
         ];
         let fields: Vec<_> = mappings
