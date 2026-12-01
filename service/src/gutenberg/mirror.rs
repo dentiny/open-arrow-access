@@ -236,12 +236,15 @@ fn mirror_path(uri: &str) -> Result<String> {
             "epub3.noimages" => "-3.epub",
             "epub.images" => "-images.epub",
             "epub.noimages" => ".epub",
+            "pdf.images" => "-images.pdf",
+            "pdf.noimages" => ".pdf",
             "kf8.images" => "-images-kf8.mobi",
             "kf8.noimages" => "-kf8.mobi",
             "kindle.images" => "-images.mobi",
             "kindle.noimages" => ".mobi",
             "txt.utf-8" => ".txt",
             "rdf" => ".rdf",
+            "rst.gen" => ".rst",
             _ => {
                 return Err(invalid());
             }
