@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.22.4 - 2026-12-01
+
+- Release all eight public workspace crates at 0.22.4 with aligned internal dependency requirements.
 - Resolve Gutenberg PDF image/no-image and generated reStructuredText aliases to their original mirror files.
 
 ## 0.22.3 - 2026-11-30
