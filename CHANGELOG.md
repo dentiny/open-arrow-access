@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retain Gutenberg `rdf:resource` creator references as URI-only authors without changing the metadata schema.
+
 - Breaking: remove the unused public `ReadState` helper. Use `StreamReader` for terminal cleanup or keep decoder EOF/output state in the custom reader.
 
 - Breaking for direct reader-factory hook users: `CompressionFactory::Prepared` is now `Option<PreparedCompression>`, retaining the resolved codec and chunk size instead of an extension string. Accessor and layer APIs are unchanged.
