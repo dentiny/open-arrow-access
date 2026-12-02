@@ -121,18 +121,11 @@ uses `read_all` to collect its single document.
 
 ### Reader lifecycle
 
-`ReadState` in core tracks input EOF separately from output completion. Marking
-input EOF allows a decoder to drain buffered rows. Observing an output error or
-`Ok(None)` finishes the reader permanently; observing `Ok(Some(item))` preserves
-the current state. A reader can also finish explicitly while emitting a known
-final item.
-
-Readers using this helper check `is_finished()` before doing work and call
-`observe(&result)` on their output. State transitions are synchronous and
-format-independent. Input,
-decoder, pending bytes, metadata and resource cleanup remain owned by each
-reader. For example, OpenDAL releases its sequential stream and pending buffer
-at completion, while exact range reads remain independent of sequential EOF.
+`StreamReader` owns terminal output state: EOF or an error drops its input
+stream, and later calls return EOF without polling it again. Streaming decoders
+track input EOF locally when buffered rows still need to be drained; input EOF
+does not itself finish output. Custom readers retain responsibility for terminal
+state and resource cleanup under the `Reader` contract.
 
 Project-owned I/O methods (`open`, `list`, `next`, `read_range`, `read_ranges`) are declared as
 `async fn` on traits and implementations. Apply the re-exported `#[async_trait]`
