@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.22.5 - 2026-12-01
+
+- Release all eight public workspace crates at 0.22.5 with aligned internal dependency requirements.
+- Simplify projection preparation, sequential record capabilities and inferred scan planning; place scoped authentication and redirect policy in the HTTP layer.
+
 - Retain Gutenberg `rdf:resource` creator references as URI-only authors without changing the metadata schema.
 
 - Breaking: remove the unused public `ReadState` helper. Use `StreamReader` for terminal cleanup or keep decoder EOF/output state in the custom reader.
