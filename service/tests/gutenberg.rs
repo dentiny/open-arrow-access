@@ -549,8 +549,16 @@ async fn books_validate_projection_before_io_and_rdf_before_files() {
     assert!(files_observed.requests.lock().unwrap().is_empty());
 }
 
+#[rstest::rstest]
+#[case("epub.images", "-images.epub")]
+#[case("pdf.images", "-images.pdf")]
+#[case("pdf.noimages", ".pdf")]
+#[case("rst.gen", ".rst")]
 #[tokio::test]
-async fn mirror_books_keep_advertised_uris_and_payload_bytes() {
+async fn mirror_books_keep_advertised_uris_and_payload_bytes(
+    #[case] alias: &str,
+    #[case] suffix: &str,
+) {
     use open_arrow_access_service::gutenberg::{
         GutenbergBookDecoder, GutenbergBooks, GutenbergMirror,
     };
@@ -562,7 +570,7 @@ async fn mirror_books_keep_advertised_uris_and_payload_bytes() {
         )
         .replace(
             "https://example.invalid/42.zip",
-            "https://www.gutenberg.org/ebooks/42.epub.images",
+            &format!("https://www.gutenberg.org/ebooks/42.{alias}"),
         );
     let files = MemoryAccessor::new(b"\x00\xfforiginal bytes", 3);
     let observed = files.observations.clone();
@@ -588,16 +596,16 @@ async fn mirror_books_keep_advertised_uris_and_payload_bytes() {
     );
     assert_eq!(
         files["uri"].as_string::<i32>().value(1),
-        "https://www.gutenberg.org/ebooks/42.epub.images"
+        format!("https://www.gutenberg.org/ebooks/42.{alias}")
     );
     for bytes in files["data"].as_binary::<i64>().iter().flatten() {
         assert_eq!(bytes, b"\x00\xfforiginal bytes");
     }
     let requests = observed.requests.lock().unwrap();
     let expected = [
-        "snapshot/4/42/42-0.txt",
-        "snapshot/cache/epub/42/pg42-images.epub",
-        "snapshot/4/42/42-0.txt",
+        "snapshot/4/42/42-0.txt".to_owned(),
+        format!("snapshot/cache/epub/42/pg42{suffix}"),
+        "snapshot/4/42/42-0.txt".to_owned(),
     ];
     assert_eq!(requests.len(), expected.len());
     for (request, path) in requests.iter().zip(expected) {

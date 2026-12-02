@@ -1,7 +1,4 @@
-use crate::{
-    inference::{ResolvedFormat, SchemaInference},
-    preparation::{PreparedProjection, prepare_projection},
-};
+use crate::inference::{ResolvedFormat, SchemaInference};
 
 use super::{
     CsvDialect, CsvFormat, CsvHeader,
@@ -13,7 +10,8 @@ use arrow_csv::{ReaderBuilder, reader::Decoder};
 use arrow_schema::{DataType, Schema};
 use open_arrow_access_core::{
     Accessor, ByteReadRequest, ByteReader, Capability, FactoryToken, OrderRequirement, ReadRequest,
-    ReaderFactory, RecordCapability, RecordMetadata, RecordReader, Result, SchemaRef, async_trait,
+    ReaderFactory, RecordCapability, RecordMetadata, RecordReader, ResolvedProjection, Result,
+    SchemaRef, async_trait,
 };
 use open_arrow_access_decompression::CompressionFactory;
 use std::sync::Arc;
@@ -168,22 +166,7 @@ impl CsvFileFormat {
         self
     }
 
-    pub(super) fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
-        if self.schema.is_none() || self.header == CsvHeader::Auto {
-            validation::require_dialect(self.parallel_dialect())?;
-        }
-        let Some(input_schema) = &self.schema else {
-            self.inference.validate()?;
-            return Ok(None);
-        };
-        let options = &request.options;
-        validation::validate_input_schema(input_schema)?;
-        let prepared = prepare_projection(input_schema, options)?;
-        validation::validate_selected_schema(&prepared.schema)?;
-        Ok(Some(prepared))
-    }
-
-    fn decoder(&self, prepared: PreparedProjection, request: &ReadRequest) -> PreparedCsvReader {
+    fn decoder(&self, prepared: ResolvedProjection, request: &ReadRequest) -> PreparedCsvReader {
         let schema = self.schema.as_ref().expect("resolved CSV schema");
         let format = match &self.options {
             CsvOptions::Dialect(dialect) => dialect.format(),
@@ -228,6 +211,21 @@ impl CsvFileFormat {
 
 #[async_trait]
 impl SchemaInference for CsvFileFormat {
+    fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<ResolvedProjection>> {
+        if self.schema.is_none() || self.header == CsvHeader::Auto {
+            validation::require_dialect(self.parallel_dialect())?;
+        }
+        let Some(input_schema) = &self.schema else {
+            self.inference.validate()?;
+            return Ok(None);
+        };
+        let options = &request.options;
+        validation::validate_input_schema(input_schema)?;
+        let prepared = options.resolve_projection(input_schema)?;
+        validation::validate_selected_schema(&prepared.schema)?;
+        Ok(Some(prepared))
+    }
+
     async fn resolve_schema(
         &self,
         input: Box<dyn ByteReader>,
@@ -274,13 +272,7 @@ impl ReaderFactory for CsvFileFormat {
     type Prepared = Option<PreparedCsvReader>;
 
     fn capability(&self, input: Capability) -> RecordCapability {
-        Capability {
-            read: input.read,
-            read_with_range: false,
-            read_parallel: false,
-            list: false,
-        }
-        .with_ordering(OrderRequirement::Reorderable)
+        input.sequential_records(OrderRequirement::Reorderable)
     }
 
     fn prepare(&self, request: &ReadRequest) -> Result<Self::Prepared> {

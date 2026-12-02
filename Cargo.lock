@@ -331,9 +331,9 @@ dependencies = [
 
 [[package]]
 name = "async-compression"
-version = "0.4.52"
+version = "0.4.54"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ad47a740fb906fffdd891e8b6d5fde2511600f7bfaebd68939fa08a14999459"
+checksum = "0c31224bd2c09447484a1143f2fc1d871eb405789859c8e5470a3e7f95f40a18"
 dependencies = [
  "compression-codecs",
  "compression-core",
@@ -700,9 +700,9 @@ dependencies = [
 
 [[package]]
 name = "compression-codecs"
-version = "0.4.47"
+version = "0.4.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84f840cff84d10085260e460023934d0af699e71212b09b2a41452e8bd9cda43"
+checksum = "f938fc0d88fbe2c8d6f0e1ba96ba1165d89ff698e98468cd019d92cff2ecd367"
 dependencies = [
  "bzip2",
  "compression-core",
@@ -1798,9 +1798,9 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -3000,7 +3000,7 @@ checksum = "269bca4c2591a28585d6bf10d9ed0332b7d76900a1b02bec41bdc3a2cdcda107"
 
 [[package]]
 name = "open-arrow-access"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -3020,7 +3020,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-core"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -3037,7 +3037,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-dataset"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -3060,7 +3060,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-decompression"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "astral-tokio-tar",
  "async-compression",
@@ -3081,7 +3081,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-file-format"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "arrow-csv",
@@ -3113,7 +3113,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-layers"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "arrow-buffer",
@@ -3134,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-service"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "arrow-cast",
@@ -3175,7 +3175,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-storage"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "futures",
  "http",
@@ -3194,7 +3194,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-test-support"
-version = "0.22.3"
+version = "0.22.4"
 dependencies = [
  "arrow-array",
  "futures",
@@ -3961,9 +3961,9 @@ dependencies = [
 
 [[package]]
 name = "rstest"
-version = "0.28.0"
+version = "0.29.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b376e512f30a7686a8dbc6aeaace99b3ade1c26c1c63473473a817ade226dafc"
+checksum = "ddccc32d6bd1be19116efd2c550447d9bfc8f1751afa298ca10b97cf843dbcc7"
 dependencies = [
  "futures-timer",
  "futures-util",
@@ -3972,9 +3972,9 @@ dependencies = [
 
 [[package]]
 name = "rstest_macros"
-version = "0.28.0"
+version = "0.29.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88512dbfb5b73a0dfa38aef7bc73b5657035fce477b923faf12d332dd83051ea"
+checksum = "25018259fbc1cbcb0d01b5b3bc2296c1bbe2e20d0e72efe81dde11e860b7e3b4"
 dependencies = [
  "cfg-if",
  "glob",
@@ -3984,7 +3984,7 @@ dependencies = [
  "regex",
  "relative-path",
  "rustc_version",
- "syn 2.0.119",
+ "syn 3.0.9",
  "unicode-ident",
 ]
 
@@ -4552,7 +4552,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -4998,9 +4998,9 @@ dependencies = [
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",

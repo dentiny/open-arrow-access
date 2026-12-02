@@ -26,7 +26,6 @@ mod read_all;
 mod read_chunks;
 mod read_lines;
 mod read_object;
-mod read_state;
 mod reader;
 mod reader_factory;
 mod record_batch;
@@ -68,7 +67,6 @@ pub use read_all::read_all;
 pub use read_chunks::read_chunks;
 pub use read_lines::read_lines;
 pub use read_object::read_object;
-pub use read_state::ReadState;
 pub use reader::{
     ByteMetadata, ByteReader, Reader, RecordMetadata, RecordReader, RecordStream, into_stream,
 };

@@ -1,18 +1,28 @@
 //! Default redirect handling for provider GET requests and origin-scoped credentials.
-use super::{error, resolve_download_url, url_util};
+use super::{error, url_util::resolve_download_url};
 use http::{HeaderMap, Request};
 use opendal::{Buffer, HttpBody, HttpTransport, HttpTransporter, OperationContext};
 use url::Url;
 
 #[derive(Clone)]
-pub(super) struct AuthScope {
-    pub(super) origin: Url,
-    pub(super) headers: HeaderMap,
-    pub(super) query: Vec<(String, String)>,
+pub(crate) struct AuthScope {
+    origin: Url,
+    headers: HeaderMap,
+    query: Vec<(String, String)>,
+}
+
+impl AuthScope {
+    pub(crate) fn new(origin: Url, headers: HeaderMap, query: Vec<(String, String)>) -> Self {
+        Self {
+            origin,
+            headers,
+            query,
+        }
+    }
 }
 
 /// The inner transport sends one hop; this layer follows redirects by default.
-pub(super) fn follow_redirects(context: OperationContext) -> OperationContext {
+pub(crate) fn follow_redirects(context: OperationContext) -> OperationContext {
     let inner = context.http_transport().clone();
     context.with_http_transport(HttpTransporter::new(RedirectTransport { inner }))
 }
@@ -32,7 +42,7 @@ impl HttpTransport for RedirectTransport {
             .ok_or_else(error::missing_auth_scope)?;
         let mut url = resolve_download_url(&request.uri().to_string()).map_err(error::transport)?;
         let mut authorized = url.origin() == scope.origin.origin();
-        for _ in 0..=crate::http_client::MAX_REDIRECTS {
+        for _ in 0..=super::transport::MAX_REDIRECTS {
             if authorized {
                 for (name, value) in &scope.query {
                     if !url.query_pairs().any(|(key, _)| key == name.as_str()) {
@@ -52,15 +62,15 @@ impl HttpTransport for RedirectTransport {
             }
             let response = self.inner.fetch(next).await?;
             if matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
-                let next =
-                    url_util::redirect(&url, response.headers()).map_err(error::transport)?;
+                let next = super::url_util::redirect(&url, response.headers())
+                    .map_err(error::transport)?;
                 authorized = authorized && next.origin() == url.origin();
                 url = next;
                 continue;
             }
             return Ok(response);
         }
-        Err(error::transport(error::decode("too many redirects")))
+        Err(error::transport(error::redirect_limit()))
     }
 }
 

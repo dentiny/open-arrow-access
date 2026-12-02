@@ -1,7 +1,4 @@
-use crate::{
-    inference::{ResolvedFormat, SchemaInference},
-    preparation::{PreparedProjection, prepare_projection},
-};
+use crate::inference::{ResolvedFormat, SchemaInference};
 
 use super::{
     inference::{self, JsonInferenceOptions},
@@ -55,22 +52,12 @@ impl JsonFormat {
         }
     }
 
-    fn prepare_projection(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
+    fn prepare_projection(&self, request: &ReadRequest) -> Result<Option<ResolvedProjection>> {
         let Some(input_schema) = &self.schema else {
             self.inference.validate()?;
             return Ok(None);
         };
-        prepare_projection(input_schema, &request.options).map(Some)
-    }
-
-    pub(super) fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
-        let prepared = self.prepare_projection(request)?;
-        if let Some(schema) = &self.schema {
-            // Arrow exposes schema validation only through decoder construction.
-            // Keep nested type/timezone errors before storage I/O and empty scans.
-            self.build_decoder(schema.clone(), request)?;
-        }
-        Ok(prepared)
+        request.options.resolve_projection(input_schema).map(Some)
     }
 
     fn build_decoder(&self, schema: SchemaRef, request: &ReadRequest) -> Result<Decoder> {
@@ -84,7 +71,7 @@ impl JsonFormat {
 
     fn decoder(
         &self,
-        prepared: PreparedProjection,
+        prepared: ResolvedProjection,
         request: &ReadRequest,
     ) -> Result<PreparedJsonReader> {
         // Strict decoding must recognize known fields omitted from the output.
@@ -96,6 +83,16 @@ impl JsonFormat {
 
 #[async_trait]
 impl SchemaInference for JsonFormat {
+    fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<ResolvedProjection>> {
+        let prepared = self.prepare_projection(request)?;
+        if let Some(schema) = &self.schema {
+            // Arrow exposes schema validation only through decoder construction.
+            // Keep nested type/timezone errors before storage I/O and empty scans.
+            self.build_decoder(schema.clone(), request)?;
+        }
+        Ok(prepared)
+    }
+
     async fn resolve_schema(
         &self,
         input: Box<dyn ByteReader>,
@@ -125,13 +122,7 @@ impl ReaderFactory for JsonFormat {
     type Prepared = Option<PreparedJsonReader>;
 
     fn capability(&self, input: Capability) -> RecordCapability {
-        Capability {
-            read: input.read,
-            read_with_range: false,
-            read_parallel: false,
-            list: false,
-        }
-        .with_ordering(OrderRequirement::Reorderable)
+        input.sequential_records(OrderRequirement::Reorderable)
     }
 
     fn prepare(&self, request: &ReadRequest) -> Result<Self::Prepared> {

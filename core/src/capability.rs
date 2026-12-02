@@ -72,6 +72,19 @@ pub struct RecordCapability {
 }
 
 impl Capability {
+    /// Derive sequential record access from this byte input, with explicit ordering.
+    /// Retains only read support: byte ranges, listing and upstream execution
+    /// capabilities do not apply to the decoded record interface.
+    pub fn sequential_records(self, ordering: OrderRequirement) -> RecordCapability {
+        RecordCapability {
+            read: self.read,
+            read_with_range: false,
+            read_parallel: false,
+            list: false,
+            ordering,
+        }
+    }
+
     /// Declare the ordering contract while constructing a record capability.
     pub fn with_ordering(self, ordering: OrderRequirement) -> RecordCapability {
         RecordCapability {
