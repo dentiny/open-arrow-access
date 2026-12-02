@@ -65,3 +65,19 @@ pub(super) fn bearer_header(token: &str, operation: &'static str) -> Result<http
 pub(super) fn is_retry_safe_method(method: &http::Method) -> bool {
     matches!(*method, http::Method::GET | http::Method::HEAD)
 }
+
+pub(super) fn download_url(url: &Url) -> Result<()> {
+    if !is_http_resource_url(url) {
+        return Err(super::error::download_policy(
+            "expected credential-free HTTP(S) download URL",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn redirect(current: &Url, next: &Url) -> Result<()> {
+    if current.scheme() == "https" && next.scheme() != "https" {
+        return Err(super::error::download_policy("HTTPS downgrade redirect"));
+    }
+    Ok(())
+}

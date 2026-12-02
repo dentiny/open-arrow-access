@@ -1,9 +1,11 @@
-use super::{
-    ApiDocument, error, resolve_download_url,
-    transport::{self, AuthScope},
-    url_util, validation,
+use super::{ApiDocument, error, resolve_download_url, url_util, validation};
+use crate::{
+    ResolvedFileSet,
+    http_client::{
+        HttpClient,
+        auth::{self, AuthScope},
+    },
 };
-use crate::{ResolvedFileSet, http_client::HttpClient};
 
 mod reader;
 use http::{HeaderMap, HeaderValue, Request, header::HeaderName};
@@ -99,7 +101,7 @@ impl Connection {
             operator = operator.layer(limit.clone());
         }
         HttpClient {
-            context: transport::follow_redirects(operator.context().clone()),
+            context: auth::follow_redirects(operator.context().clone()),
             config: self.config.clone(),
         }
     }
@@ -156,11 +158,11 @@ impl Connection {
 
     fn request(&self, url: &Url, accept: &str) -> Result<Request<Buffer>> {
         let mut request = HttpClient::get(url.as_str(), accept, error::OP)?;
-        request.extensions_mut().insert(AuthScope {
-            origin: self.origin.clone(),
-            headers: self.headers.clone(),
-            query: self.query.clone(),
-        });
+        request.extensions_mut().insert(AuthScope::new(
+            self.origin.clone(),
+            self.headers.clone(),
+            self.query.clone(),
+        ));
         Ok(request)
     }
 

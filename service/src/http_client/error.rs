@@ -145,3 +145,36 @@ pub(super) fn finish_response(
 pub(super) fn file_namespace(source: Error) -> Error {
     empty_or_dup_filename().with_source(source)
 }
+
+// Preserve provider-facing error context while owning HTTP policy in this layer.
+pub(super) fn download_policy(message: &str) -> Error {
+    Error::new(ErrorKind::Decode, "provider_http", message)
+}
+
+pub(super) fn redirect_limit() -> Error {
+    download_policy("too many redirects")
+}
+
+pub(super) fn download_url(error: url::ParseError) -> Error {
+    download_policy("invalid download URL").with_source(error)
+}
+
+pub(super) fn redirect(error: url::ParseError) -> Error {
+    download_policy("invalid redirect").with_source(error)
+}
+
+pub(super) fn transport(error: Error) -> opendal::Error {
+    opendal::Error::new(opendal::ErrorKind::Unexpected, "provider redirect failed")
+        .set_source(error)
+}
+
+pub(super) fn transport_request(error: http::Error) -> opendal::Error {
+    transport(crate::http_client::request_error("provider_http", error))
+}
+
+pub(super) fn missing_auth_scope() -> opendal::Error {
+    opendal::Error::new(
+        opendal::ErrorKind::ConfigInvalid,
+        "missing provider authentication scope",
+    )
+}
