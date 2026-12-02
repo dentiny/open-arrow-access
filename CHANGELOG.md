@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Breaking: remove the unused public `ReadState` helper. Use `StreamReader` for terminal cleanup or keep decoder EOF/output state in the custom reader.
+
 - Breaking for direct reader-factory hook users: `CompressionFactory::Prepared` is now `Option<PreparedCompression>`, retaining the resolved codec and chunk size instead of an extension string. Accessor and layer APIs are unchanged.
 
 ## 0.22.4 - 2026-12-01
