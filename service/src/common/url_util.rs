@@ -28,9 +28,7 @@ pub fn encode_path(value: &str) -> Result<String> {
 }
 
 /// Encode one logical filename component.
-pub fn filename(value: &str) -> Result<String> {
-    segment(value)
-}
+pub use segment as filename;
 
 pub(super) fn provider_url(origin: &Url, path: &str, query: &[(&str, &str)]) -> Result<Url> {
     let mut url = origin.join(path).map_err(error::provider_path)?;
