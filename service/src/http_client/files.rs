@@ -122,7 +122,7 @@ impl HttpFileService {
             client.context = context.clone();
         }
         if !self.headers.is_empty() {
-            client.context = crate::common::transport::HeaderTransport::wrap(
+            client.context = super::auth::HeaderTransport::wrap(
                 client.context,
                 self.endpoint.clone(),
                 self.headers.clone(),

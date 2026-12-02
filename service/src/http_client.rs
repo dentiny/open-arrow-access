@@ -1,5 +1,6 @@
 //! Provider JSON requests over the same transport used for file reads.
 
+pub(crate) mod auth;
 mod error;
 pub(crate) mod files;
 mod parser;
@@ -7,9 +8,10 @@ pub(crate) mod policy;
 pub(crate) use parser::parse_json;
 mod query;
 mod url_util;
+pub use url_util::resolve_download_url;
 pub(crate) use url_util::resolve_origin;
 mod transport;
-pub(crate) use transport::{MAX_REDIRECTS, new_single_hop_transport, new_transport};
+pub(crate) use transport::{new_single_hop_transport, new_transport};
 pub(crate) mod validation;
 
 pub(crate) use error::{json_error, request_error, transport_error};

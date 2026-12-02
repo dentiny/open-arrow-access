@@ -1,25 +1,11 @@
 //! Input constraints and byte-stream invariants for shared provider utilities.
-use super::{decode, invalid};
+use super::invalid;
 use open_arrow_access_core::Result;
 use url::Url;
-
-pub(super) fn download_url(url: &Url) -> Result<()> {
-    if !crate::http_client::validation::is_http_resource_url(url) {
-        return Err(decode("expected credential-free HTTP(S) download URL"));
-    }
-    Ok(())
-}
 
 pub(super) fn same_origin(origin: &Url, url: &Url) -> Result<()> {
     if url.origin() != origin.origin() {
         return Err(invalid("API continuation changed origin"));
-    }
-    Ok(())
-}
-
-pub(super) fn redirect(current: &Url, next: &Url) -> Result<()> {
-    if current.scheme() == "https" && next.scheme() != "https" {
-        return Err(decode("HTTPS downgrade redirect"));
     }
     Ok(())
 }
