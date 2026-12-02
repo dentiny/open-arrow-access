@@ -1,7 +1,4 @@
-use crate::{
-    inference::{ResolvedFormat, SchemaInference},
-    preparation::{PreparedProjection, prepare_projection},
-};
+use crate::inference::{ResolvedFormat, SchemaInference};
 
 use super::{
     inference::{self, JsonInferenceOptions},
@@ -55,15 +52,15 @@ impl JsonFormat {
         }
     }
 
-    fn prepare_projection(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
+    fn prepare_projection(&self, request: &ReadRequest) -> Result<Option<ResolvedProjection>> {
         let Some(input_schema) = &self.schema else {
             self.inference.validate()?;
             return Ok(None);
         };
-        prepare_projection(input_schema, &request.options).map(Some)
+        request.options.resolve_projection(input_schema).map(Some)
     }
 
-    pub(super) fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
+    pub(super) fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<ResolvedProjection>> {
         let prepared = self.prepare_projection(request)?;
         if let Some(schema) = &self.schema {
             // Arrow exposes schema validation only through decoder construction.
@@ -84,7 +81,7 @@ impl JsonFormat {
 
     fn decoder(
         &self,
-        prepared: PreparedProjection,
+        prepared: ResolvedProjection,
         request: &ReadRequest,
     ) -> Result<PreparedJsonReader> {
         // Strict decoding must recognize known fields omitted from the output.

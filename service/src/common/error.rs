@@ -8,14 +8,8 @@ pub(crate) fn invalid(message: &str) -> Error {
 pub(crate) fn decode(message: &str) -> Error {
     Error::new(ErrorKind::Decode, OP, message)
 }
-pub(super) fn download_url(error: url::ParseError) -> Error {
-    decode("invalid download URL").with_source(error)
-}
 pub(super) fn provider_path(error: url::ParseError) -> Error {
     invalid("invalid provider path").with_source(error)
-}
-pub(super) fn redirect(error: url::ParseError) -> Error {
-    decode("invalid redirect").with_source(error)
 }
 pub(super) fn header_name(error: http::header::InvalidHeaderName) -> Error {
     invalid("invalid header name").with_source(error)
@@ -29,20 +23,6 @@ pub(crate) fn missing_field(field: &str) -> Error {
 
 pub(crate) fn file_namespace(error: Error) -> Error {
     decode("invalid file namespace").with_source(error)
-}
-
-pub(super) fn transport(error: Error) -> opendal::Error {
-    opendal::Error::new(opendal::ErrorKind::Unexpected, "provider redirect failed")
-        .set_source(error)
-}
-pub(super) fn transport_request(error: http::Error) -> opendal::Error {
-    transport(crate::http_client::request_error(OP, error))
-}
-pub(super) fn missing_auth_scope() -> opendal::Error {
-    opendal::Error::new(
-        opendal::ErrorKind::ConfigInvalid,
-        "missing provider authentication scope",
-    )
 }
 
 pub(crate) fn serialize_metadata(source: serde_json::Error) -> Error {
