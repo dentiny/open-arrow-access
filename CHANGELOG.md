@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Breaking for direct reader-factory hook users: `CompressionFactory::Prepared` is now `Option<PreparedCompression>`, retaining the resolved codec and chunk size instead of an extension string. Accessor and layer APIs are unchanged.
+
 ## 0.22.4 - 2026-12-01
 
 - Release all eight public workspace crates at 0.22.4 with aligned internal dependency requirements.
