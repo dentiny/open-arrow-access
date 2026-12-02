@@ -63,16 +63,6 @@ impl JsonFormat {
         prepare_projection(input_schema, &request.options).map(Some)
     }
 
-    pub(super) fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
-        let prepared = self.prepare_projection(request)?;
-        if let Some(schema) = &self.schema {
-            // Arrow exposes schema validation only through decoder construction.
-            // Keep nested type/timezone errors before storage I/O and empty scans.
-            self.build_decoder(schema.clone(), request)?;
-        }
-        Ok(prepared)
-    }
-
     fn build_decoder(&self, schema: SchemaRef, request: &ReadRequest) -> Result<Decoder> {
         ReaderBuilder::new(schema)
             .with_strict_mode(true)
@@ -96,6 +86,16 @@ impl JsonFormat {
 
 #[async_trait]
 impl SchemaInference for JsonFormat {
+    fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
+        let prepared = self.prepare_projection(request)?;
+        if let Some(schema) = &self.schema {
+            // Arrow exposes schema validation only through decoder construction.
+            // Keep nested type/timezone errors before storage I/O and empty scans.
+            self.build_decoder(schema.clone(), request)?;
+        }
+        Ok(prepared)
+    }
+
     async fn resolve_schema(
         &self,
         input: Box<dyn ByteReader>,

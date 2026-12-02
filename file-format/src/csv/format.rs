@@ -168,21 +168,6 @@ impl CsvFileFormat {
         self
     }
 
-    pub(super) fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
-        if self.schema.is_none() || self.header == CsvHeader::Auto {
-            validation::require_dialect(self.parallel_dialect())?;
-        }
-        let Some(input_schema) = &self.schema else {
-            self.inference.validate()?;
-            return Ok(None);
-        };
-        let options = &request.options;
-        validation::validate_input_schema(input_schema)?;
-        let prepared = prepare_projection(input_schema, options)?;
-        validation::validate_selected_schema(&prepared.schema)?;
-        Ok(Some(prepared))
-    }
-
     fn decoder(&self, prepared: PreparedProjection, request: &ReadRequest) -> PreparedCsvReader {
         let schema = self.schema.as_ref().expect("resolved CSV schema");
         let format = match &self.options {
@@ -228,6 +213,21 @@ impl CsvFileFormat {
 
 #[async_trait]
 impl SchemaInference for CsvFileFormat {
+    fn prepare_scan(&self, request: &ReadRequest) -> Result<Option<PreparedProjection>> {
+        if self.schema.is_none() || self.header == CsvHeader::Auto {
+            validation::require_dialect(self.parallel_dialect())?;
+        }
+        let Some(input_schema) = &self.schema else {
+            self.inference.validate()?;
+            return Ok(None);
+        };
+        let options = &request.options;
+        validation::validate_input_schema(input_schema)?;
+        let prepared = prepare_projection(input_schema, options)?;
+        validation::validate_selected_schema(&prepared.schema)?;
+        Ok(Some(prepared))
+    }
+
     async fn resolve_schema(
         &self,
         input: Box<dyn ByteReader>,
