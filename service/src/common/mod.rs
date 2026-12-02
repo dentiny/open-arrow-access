@@ -11,7 +11,6 @@ mod document;
 pub use document::ApiDocument;
 
 mod connection;
-pub(crate) mod transport;
 pub use connection::{ApiKey, Connection, RemoteFiles};
 
 pub use crate::discovery::{LinkField, MetadataLink, resolve_named_links, resolve_optional_links};

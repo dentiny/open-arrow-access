@@ -35,9 +35,10 @@ struct Registration {
     builtin: Option<Compression>,
 }
 
-struct RegisteredExtension<'a> {
-    extension: &'a str,
-    registration: &'a Registration,
+/// Validated codec configuration for one compression-factory open.
+/// Created by `ReaderFactory::prepare`; retains the selected codec and chunk size.
+pub struct PreparedCompression {
+    factory: DecompressionFactory<RegisteredCodec>,
 }
 
 impl Registration {
@@ -149,20 +150,15 @@ impl CompressionFactory {
         self
     }
 
-    fn lookup(&self, extension: &str) -> Option<RegisteredExtension<'_>> {
-        self.registrations
-            .get_key_value(&extension.to_ascii_lowercase())
-            .map(|(extension, registration)| RegisteredExtension {
-                extension,
-                registration,
-            })
+    fn lookup(&self, extension: &str) -> Option<&Registration> {
+        self.registrations.get(&extension.to_ascii_lowercase())
     }
 
     pub(crate) fn builtin_from_path(&self, path: &str) -> Result<Compression> {
         let Some((_, extension)) = path.rsplit_once('.') else {
             return Ok(Compression::Uncompressed);
         };
-        let Some(RegisteredExtension { registration, .. }) = self.lookup(extension) else {
+        let Some(registration) = self.lookup(extension) else {
             return Ok(Compression::Uncompressed);
         };
         registration.codec()?;
@@ -174,7 +170,7 @@ impl CompressionFactory {
 impl ReaderFactory for CompressionFactory {
     type Request = ByteReadRequest;
     type Reader = dyn ByteReader;
-    type Prepared = Option<String>;
+    type Prepared = Option<PreparedCompression>;
 
     fn capability(&self, input: Capability) -> Capability {
         Capability {
@@ -189,15 +185,14 @@ impl ReaderFactory for CompressionFactory {
         let Some((_, extension)) = request.object.locator().rsplit_once('.') else {
             return Ok(None);
         };
-        let Some(RegisteredExtension {
-            extension,
-            registration,
-        }) = self.lookup(extension)
-        else {
-            return Ok(None);
-        };
-        registration.codec()?;
-        Ok(Some(extension.to_owned()))
+        self.lookup(extension)
+            .map(|registration| {
+                Ok(PreparedCompression {
+                    factory: DecompressionFactory::new(registration.codec()?)
+                        .with_chunk_size(self.chunk_size),
+                })
+            })
+            .transpose()
     }
 
     async fn create_reader(
@@ -207,20 +202,10 @@ impl ReaderFactory for CompressionFactory {
         request: ByteReadRequest,
         prepared: Self::Prepared,
     ) -> Result<Box<dyn ByteReader>> {
-        let Some(extension) = prepared else {
-            return Ok(input);
-        };
-        let registration = self.registrations.get(&extension).ok_or_else(|| {
-            Error::new(
-                ErrorKind::InvalidInput,
-                "auto_decompress",
-                "unregistered compression extension",
-            )
-        })?;
-        DecompressionFactory::new(registration.codec()?)
-            .with_chunk_size(self.chunk_size)
-            .open_input(input, request)
-            .await
+        match prepared {
+            Some(prepared) => prepared.factory.open_input(input, request).await,
+            None => Ok(input),
+        }
     }
 }
 
