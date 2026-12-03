@@ -51,6 +51,8 @@ BHL metadata and CourtListener record conversion share the internal
 spill directories, temporary on-disk databases, connection cloning and cleanup,
 and database/scratch error conversion. Provider-specific schemas, import logic,
 SQL joins and Arrow conversion remain with each provider.
+The module is behind the `duckdb` feature (default), which the `arxiv`, `bhl`
+and `courtlistener` features enable.
 
 The public `DuckDbDatabase::in_memory(init_sql, cache_policy)` entry point also hosts external
 Parquet views. `DuckDBParquetTable::new(name, paths).register(&database)` owns

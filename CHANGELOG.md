@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make DuckDB optional behind a new `duckdb` feature (on by default). Only `service-arxiv`, `service-bhl` and `service-courtlistener` enable it, and `duckdb-bundled` now only adds bundling when DuckDB is already enabled, so consumers with default features off no longer compile the bundled DuckDB C++ engine unless they use those providers. Breaking for consumers with default features off that use `service::duckdb` directly: enable `duckdb`.
+
 ## 0.22.6 - 2026-12-02
 
 - Release all eight public workspace crates at 0.22.6 with aligned internal dependency requirements.

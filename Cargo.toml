@@ -103,8 +103,11 @@ decompression-lz4 = ["open-arrow-access-decompression/lz4"]
 decompression-tar = ["open-arrow-access-decompression/tar"]
 decompression-zip = ["open-arrow-access-decompression/zip"]
 decompression-zstd = ["open-arrow-access-decompression/zstd"]
-default = ["duckdb-bundled"]
+default = ["duckdb", "duckdb-bundled"]
+# Exposes `service::duckdb`; service-arxiv, service-bhl and service-courtlistener enable it.
+duckdb = ["open-arrow-access-service/duckdb"]
 # Standalone consumers embed DuckDB; extensions can use the host C API.
+# Has no effect unless DuckDB is enabled by `duckdb` or a service that needs it.
 duckdb-bundled = ["open-arrow-access-service/duckdb-bundled"]
 format-atif = ["open-arrow-access-file-format/atif"]
 format-csv = ["open-arrow-access-file-format/csv"]
