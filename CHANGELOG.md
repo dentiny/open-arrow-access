@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.22.6 - 2026-12-02
+
+- Release all eight public workspace crates at 0.22.6 with aligned internal dependency requirements.
+- Read planned WARC inputs with one sequential GET instead of an eager length lookup plus range reads (#783).
+
 ## 0.22.5 - 2026-12-01
 
 - Release all eight public workspace crates at 0.22.5 with aligned internal dependency requirements.
