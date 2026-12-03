@@ -55,7 +55,6 @@ xml-arrow = { workspace = true, optional = true }
 arrow-array.workspace = true
 arrow-schema.workspace = true
 flate2.workspace = true
-http.workspace = true
 more-asserts.workspace = true
 open-arrow-access-dataset = { path = "../dataset" }
 open-arrow-access-decompression = { path = "../decompression", default-features = false, features = [
@@ -68,7 +67,6 @@ open-arrow-access-layers = { workspace = true, features = [
 ] }
 open-arrow-access-storage.workspace = true
 open-arrow-access-test-support.workspace = true
-opendal-service-http.workspace = true
 rstest.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["fs"] }
