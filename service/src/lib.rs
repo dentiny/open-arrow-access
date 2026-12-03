@@ -4,7 +4,8 @@
 //! selected JSON records with [`common::ApiDocument::records_at`]. Formats are
 //! explicit; metadata links are never followed automatically.
 
-// Shared DuckDB utilities are available independently of provider features.
+// Shared DuckDB utilities, also enabled by the providers that need them.
+#[cfg(feature = "duckdb")]
 #[allow(dead_code)]
 pub mod duckdb;
 

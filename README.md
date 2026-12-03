@@ -525,3 +525,8 @@ the Rust service bindings use the host C API. This avoids linking a second
 DuckDB engine with incompatible C++ symbols into the same extension. Enable
 `duckdb-bundled` explicitly when using a standalone application with other
 default features disabled. The service crate exposes the same feature.
+
+DuckDB itself is behind the default `duckdb` feature, which exposes
+`service::duckdb`. `service-arxiv`, `service-bhl` and `service-courtlistener`
+enable it; with default features disabled and none of those providers,
+DuckDB is not compiled even when `duckdb-bundled` is set.
