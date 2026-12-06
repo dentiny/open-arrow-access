@@ -38,12 +38,9 @@ temporary view mode flags or per-request profile/schema checks. New imports stor
 only raw tables and provenance; old files containing persisted helper views are
 still readable, with query-local views taking precedence.
 
-The implementation uses the bundled Rust DuckDB binding on the 1.10506.x line;
-the lockfile selects 1.10506.1. This line uses Arrow 58, matching the public
-workspace schema. The dependency range stays on that binding line so fresh
-consumers do not select the incompatible Arrow 60 bindings. Arrow batches pass
-directly between the importer/query and the public schema; OCR payload bytes
-remain unchanged.
+The bundled Rust DuckDB binding stays on the 1.10506.x line, which uses Arrow
+58. Arrow IPC converts metadata batches between the DuckDB binding and the
+public Arrow 59 schema. OCR payload bytes remain unchanged.
 
 The first version has three steps:
 

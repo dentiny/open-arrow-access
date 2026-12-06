@@ -1,4 +1,6 @@
-use super::{CachePolicy, DuckDBParquetTable, ManagedConnection, ParquetOptions, error};
+use super::{
+    CachePolicy, DuckDBParquetTable, ManagedConnection, ParquetOptions, arrow_compat, error,
+};
 use ::duckdb::{Params, Statement};
 use arrow_array::RecordBatch;
 use arrow_schema::SchemaRef;
@@ -142,10 +144,11 @@ fn query_statement<P: Params>(
         .stream_arrow(params)
         .map_err(error::database)?
         .get_schema();
+    let schema = arrow_compat::from_duckdb_schema(&schema).map_err(error::arrow)?;
     // The binding's Arrow iterator panics on fetch errors. Use the fallible
     // step API, as the provider-specific metadata queries do.
     while let Some(batch) = statement.step().map_err(error::database)? {
-        emit(RecordBatch::from(&batch))?;
+        emit(arrow_compat::from_duckdb(&(&batch).into()).map_err(error::arrow)?)?;
     }
     Ok(schema)
 }

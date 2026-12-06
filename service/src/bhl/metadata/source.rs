@@ -118,7 +118,11 @@ async fn import_table(
                 hash.update(b"\n");
                 count += 1;
             }
-            appender.append_record_batch(batch).map_err(error::duckdb)?;
+            appender
+                .append_record_batch(
+                    crate::duckdb::arrow_compat::to_duckdb(&batch).map_err(error::arrow)?,
+                )
+                .map_err(error::duckdb)?;
         }
         // Appender::drop suppresses write errors; flush once, explicitly.
         appender.flush().map_err(error::duckdb)?;

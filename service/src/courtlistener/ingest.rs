@@ -87,7 +87,12 @@ async fn import_table<A: ByteAccessor + 'static>(
             arrays.push(Arc::new(UInt64Array::from_iter_values(ordinal..end)));
             let batch =
                 RecordBatch::try_new(Arc::new(Schema::new(fields)), arrays).map_err(arrow_error)?;
-            appender.append_record_batch(batch).map_err(db_error)?;
+            appender
+                .append_record_batch(
+                    crate::duckdb::arrow_compat::to_duckdb(&batch)
+                        .map_err(super::error::arrow_error)?,
+                )
+                .map_err(db_error)?;
             ordinal = end;
         }
         // Appender::drop suppresses write errors; flush explicitly once per table.
