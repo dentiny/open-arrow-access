@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.22.7 - 2026-12-06
+
+- Release all eight public workspace crates at 0.22.7 with aligned internal dependency requirements.
+- Move the public Arrow and Parquet types to 59.3.3 and use DataFusion 55.
+- Use Arrow 59-compatible ATIF and XML releases and the Arrow 59 DuckDB bindings with the DuckDB 1.5.6 engine (#786).
 - Make DuckDB optional behind a new `duckdb` feature (on by default). Only `service-arxiv`, `service-bhl` and `service-courtlistener` enable it, and `duckdb-bundled` now only adds bundling when DuckDB is already enabled, so consumers with default features off no longer compile the bundled DuckDB C++ engine unless they use those providers. Breaking for consumers with default features off that use `service::duckdb` directly: enable `duckdb`.
 
 ## 0.22.6 - 2026-12-02
