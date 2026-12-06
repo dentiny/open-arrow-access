@@ -1,9 +1,5 @@
 use open_arrow_access_core::{Error, ErrorKind};
 
-pub(super) fn arrow(source: arrow_schema::ArrowError) -> Error {
-    Error::new(ErrorKind::InvalidInput, "duckdb_arrow", source.to_string()).with_source(source)
-}
-
 pub(crate) fn database(source: ::duckdb::Error) -> Error {
     Error::new(ErrorKind::Io, "duckdb", source.to_string()).with_source(source)
 }

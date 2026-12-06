@@ -13,7 +13,6 @@
 mod cache;
 pub use cache::CachePolicy;
 
-pub(crate) mod arrow_compat;
 mod connection;
 mod connection_pool;
 pub(crate) mod error;

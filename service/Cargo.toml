@@ -44,7 +44,7 @@ dataverse = []
 default = ["duckdb", "duckdb-bundled"]
 doab = ["oai"]
 # Shared DuckDB utilities (`duckdb` module); arxiv, bhl and courtlistener need them.
-duckdb = ["dep:duckdb", "dep:arrow-ipc", "dep:arrow-ipc-duckdb"]
+duckdb = ["dep:duckdb"]
 # Only adds bundling when DuckDB is already enabled, so it costs nothing otherwise.
 duckdb-bundled = ["duckdb?/bundled", "duckdb?/parquet"]
 federal-register = []
@@ -94,11 +94,8 @@ oai = ["format-xml"]
 
 [dependencies]
 tempfile.workspace = true
-arrow-ipc = { version = "59.2.0", optional = true }
-arrow-ipc-duckdb = { package = "arrow-ipc", version = "58.4", optional = true }
-
-# Keep the DuckDB engine line pinned for its extension ABI.
-duckdb = { version = "~1.10506.1", default-features = false, features = ["appender-arrow"], optional = true }
+# DuckDB 1.5.6 bindings with the upstream Arrow 59 change backported.
+duckdb = { git = "https://github.com/dentiny/duckdb-rs.git", rev = "ea5b430e668e61c700517eaf42aac554c56a32c8", default-features = false, features = ["appender-arrow"], optional = true }
 arrow-cast = { workspace = true, optional = true }
 sha2 = { version = "0.11", optional = true }
 regex = { workspace = true, optional = true }
