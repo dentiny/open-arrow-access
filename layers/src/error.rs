@@ -2,6 +2,7 @@
     feature = "filter",
     feature = "schema-evolution",
     feature = "coalesce-batches",
+    feature = "column-sanitization",
     feature = "source-columns"
 ))]
 use arrow_schema::ArrowError;
@@ -374,4 +375,36 @@ pub(crate) fn prefetch_task_error(error: tokio::task::JoinError) -> Error {
         format!("prefetch task failed: {error}"),
     )
     .with_source(error)
+}
+
+#[cfg(feature = "column-sanitization")]
+pub(crate) fn sanitization_replacement_unacceptable(replacement: char) -> Error {
+    Error::new(
+        ErrorKind::InvalidInput,
+        "configure_column_sanitization",
+        format!("replacement character {replacement:?} is in the unacceptable character set"),
+    )
+}
+
+#[cfg(feature = "column-sanitization")]
+pub(crate) fn sanitization_name_collision(name: &str) -> Error {
+    Error::new(
+        ErrorKind::InvalidInput,
+        "plan_column_sanitization",
+        format!("sanitized column name {name:?} collides"),
+    )
+}
+
+#[cfg(feature = "column-sanitization")]
+pub(crate) fn sanitization_schema_mismatch() -> Error {
+    Error::new(
+        ErrorKind::Decode,
+        "sanitize_columns",
+        "source batch schema differs from the opened schema",
+    )
+}
+
+#[cfg(feature = "column-sanitization")]
+pub(crate) fn sanitization_batch_error(error: ArrowError) -> Error {
+    Error::new(ErrorKind::Decode, "sanitize_columns", error.to_string()).with_source(error)
 }

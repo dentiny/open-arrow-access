@@ -14,6 +14,7 @@ Byte decompression layers use the same contract but require [codec features](../
 | --- | --- | --- |
 | `AttachmentFallbackLayer` | `layer-attachment-fallback` | `attachment-fallback` |
 | `CoalesceBatchesLayer` | `layer-coalesce-batches` | `coalesce-batches` |
+| `ColumnSanitizationLayer` | `layer-column-sanitization` | `column-sanitization` |
 | `FilterLayer` | `layer-filter` | `filter` |
 | `LimitLayer` | `layer-limit` | `limit` |
 | `MetricsLayer` re-export | `layer-metrics` | `metrics` |
@@ -55,6 +56,7 @@ another consumer of schema evolution or filtering can still enable DataFusion.
 | `AttachmentFallbackLayer` | Choose a typed attachment cell per logical item | Uses the alternate only when that cell is absent; returns one cell, not batches |
 | `MetricsLayer` | Observe byte/record reads | In-memory aggregates by default; optional OpenDAL instrumentation |
 | `SchemaEvolutionLayer` | Add computed columns, remove, rename, or cast top-level columns | Ordered DataFusion Expr / SQL operations; fixed output schema |
+| `ColumnSanitizationLayer` | Replace unacceptable characters in column and nested field names | Character set + replacement char; rejects collisions; zero-copy buffers |
 | `FilterLayer` | Filter rows or mask individual cells | Boolean rules; reads hidden dependencies; cell targets become nullable |
 | `LimitLayer` | Keep at most N rows | One budget per open; stops and releases the source at the limit |
 | `SamplingLayer` | Seeded Bernoulli row sampling | Approximate count; preserves selected row order |
