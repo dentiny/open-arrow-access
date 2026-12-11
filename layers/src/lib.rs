@@ -7,8 +7,14 @@ mod coalesce_batches;
 #[cfg(feature = "coalesce-batches")]
 pub use coalesce_batches::{CoalesceBatchesAccessor, CoalesceBatchesLayer};
 
+#[cfg(feature = "column-sanitization")]
+mod column_sanitization;
+#[cfg(feature = "column-sanitization")]
+pub use column_sanitization::{ColumnSanitizationAccessor, ColumnSanitizationLayer};
+
 #[cfg(any(
     feature = "coalesce-batches",
+    feature = "column-sanitization",
     feature = "filter",
     feature = "sampling",
     feature = "schema-evolution",
@@ -22,6 +28,7 @@ mod expression;
 #[cfg(feature = "parallel-read")]
 mod scan_policy;
 #[cfg(any(
+    feature = "column-sanitization",
     feature = "filter",
     feature = "sampling",
     feature = "schema-evolution",

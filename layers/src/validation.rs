@@ -651,3 +651,28 @@ pub(crate) fn validate_compressed_source_end(started: bool) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "column-sanitization")]
+pub(crate) fn validate_sanitization_replacement(
+    unacceptable: &std::collections::BTreeSet<char>,
+    replacement: char,
+) -> Result<()> {
+    if unacceptable.contains(&replacement) {
+        return Err(crate::error::sanitization_replacement_unacceptable(
+            replacement,
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(feature = "column-sanitization")]
+pub(crate) fn validate_sanitization_schema(
+    actual: &arrow_schema::SchemaRef,
+    expected: &arrow_schema::SchemaRef,
+) -> Result<()> {
+    open_arrow_access_core::validate_schema(
+        actual,
+        expected,
+        crate::error::sanitization_schema_mismatch,
+    )
+}

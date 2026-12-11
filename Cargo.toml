@@ -121,6 +121,7 @@ format-warc = ["open-arrow-access-file-format/warc"]
 format-xml = ["open-arrow-access-file-format/xml", "open-arrow-access-service/format-xml"]
 layer-attachment-fallback = ["open-arrow-access-layers/attachment-fallback"]
 layer-coalesce-batches = ["open-arrow-access-layers/coalesce-batches"]
+layer-column-sanitization = ["open-arrow-access-layers/column-sanitization"]
 layer-filter = ["open-arrow-access-layers/filter"]
 layer-limit = ["open-arrow-access-layers/limit"]
 layer-metrics = ["open-arrow-access-layers/metrics"]
@@ -135,6 +136,7 @@ layer-unordered-emission = ["open-arrow-access-layers/unordered-emission"]
 layers-all = [
     "layer-attachment-fallback",
     "layer-coalesce-batches",
+    "layer-column-sanitization",
     "layer-filter",
     "layer-limit",
     "layer-metrics",
