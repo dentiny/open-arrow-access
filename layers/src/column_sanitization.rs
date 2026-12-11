@@ -68,6 +68,8 @@ impl ColumnSanitizationLayer {
     }
 
     fn sanitize_name(&self, name: &str) -> String {
+        // Fast path for already-clean names: copy once at the exact byte length
+        // instead of growing a `String` while mapping characters.
         if !name.chars().any(|c| self.unacceptable.contains(&c)) {
             return name.to_owned();
         }
