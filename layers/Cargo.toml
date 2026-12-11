@@ -93,7 +93,7 @@ required-features = ["schema-evolution"]
 
 [[test]]
 name = "column_sanitization"
-required-features = ["column-sanitization", "parallel-read"]
+required-features = ["column-sanitization"]
 
 [[test]]
 name = "filter"
