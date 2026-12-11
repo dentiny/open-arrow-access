@@ -94,8 +94,8 @@ oai = ["format-xml"]
 
 [dependencies]
 tempfile.workspace = true
-# DuckDB 1.5.6 bindings with the upstream Arrow 59 change backported.
-duckdb = { git = "https://github.com/dentiny/duckdb-rs.git", rev = "ea5b430e668e61c700517eaf42aac554c56a32c8", default-features = false, features = ["appender-arrow"], optional = true }
+# Keep DuckDB on the Arrow 58 binding line used by the public workspace.
+duckdb = { version = "~1.10506.1", default-features = false, features = ["appender-arrow"], optional = true }
 arrow-cast = { workspace = true, optional = true }
 sha2 = { version = "0.11", optional = true }
 regex = { workspace = true, optional = true }
