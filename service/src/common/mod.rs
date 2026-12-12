@@ -3,6 +3,10 @@ pub(crate) mod error;
 mod json_util;
 mod url_util;
 mod validation;
+#[allow(
+    unused_imports,
+    reason = "Shared utilities are available to every provider build."
+)]
 pub(crate) use error::{decode, invalid};
 pub use json_util::{array, text};
 pub use url_util::{encode_path, filename, resolve_download_url, segment};

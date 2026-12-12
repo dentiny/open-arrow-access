@@ -1696,6 +1696,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "duckdb-session-wrapper"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6bcc6123a0cf03913553988655a693fc7a053685f3ac8656105731c8be40e78"
+dependencies = [
+ "duckdb",
+ "tempfile",
+]
+
+[[package]]
 name = "dunce"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3145,6 +3155,7 @@ dependencies = [
  "backon",
  "chrono",
  "duckdb",
+ "duckdb-session-wrapper",
  "futures",
  "http",
  "httpdate",
@@ -4552,7 +4563,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
