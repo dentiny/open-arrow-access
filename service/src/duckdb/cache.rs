@@ -1,5 +1,6 @@
-use open_arrow_access_core::{Error, ErrorKind, Result};
-use std::path::{Path, PathBuf};
+use super::error;
+use open_arrow_access_core::Result;
+use std::path::PathBuf;
 
 /// cache_httpfs policy shared by a DuckDB database and its cloned connections.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,109 +47,29 @@ impl CachePolicy {
     /// Validate block sizes, memory capacities and directory before opening a connection.
     /// Disk mode permits zero memory blocks to disable its read-through cache.
     pub fn validate(&self) -> Result<()> {
-        match *self {
-            Self::InMemory {
-                block_size,
-                max_blocks,
-            } => {
-                if block_size == 0
-                    || max_blocks == 0
-                    || block_size.checked_mul(max_blocks).is_none()
-                {
-                    return Err(Error::new(
-                        ErrorKind::InvalidInput,
-                        "duckdb_cache",
-                        "cache block size and count must be positive with a capacity that fits u64",
-                    ));
-                }
-            }
-            Self::OnDisk {
-                block_size,
-                max_in_memory_blocks,
-                ref directory,
-                ..
-            } => {
-                if let Some(directory) = directory {
-                    let value = directory.to_str().ok_or_else(|| {
-                        Error::new(
-                            ErrorKind::InvalidInput,
-                            "duckdb_cache",
-                            "cache directory must be a UTF-8 path",
-                        )
-                    })?;
-                    if value.is_empty() || value.contains('\0') {
-                        return Err(Error::new(
-                            ErrorKind::InvalidInput,
-                            "duckdb_cache",
-                            "cache directory must be nonempty without NUL",
-                        ));
-                    }
-                }
-                if block_size == 0 || block_size.checked_mul(max_in_memory_blocks).is_none() {
-                    return Err(Error::new(
-                        ErrorKind::InvalidInput,
-                        "duckdb_cache",
-                        "disk cache block size must be positive and memory capacity must fit u64",
-                    ));
-                }
-            }
-        }
-        Ok(())
+        self.to_wrapper().validate().map_err(error::cache_config)
     }
 
-    pub(super) fn sql(&self, default_directory: &Path) -> Result<String> {
-        self.validate()?;
-        let settings = match self {
+    pub(super) fn to_wrapper(&self) -> duckdb_session_wrapper::CachePolicy {
+        match self {
             Self::InMemory {
                 block_size,
                 max_blocks,
-            } => {
-                vec![
-                    ("cache_httpfs_type", "'in_mem'".to_owned()),
-                    ("cache_httpfs_cache_block_size", block_size.to_string()),
-                    (
-                        "cache_httpfs_max_in_mem_cache_block_count",
-                        max_blocks.to_string(),
-                    ),
-                ]
-            }
+            } => duckdb_session_wrapper::CachePolicy::InMemory {
+                block_size: *block_size,
+                max_blocks: *max_blocks,
+            },
             Self::OnDisk {
                 directory,
                 block_size,
                 max_in_memory_blocks,
                 min_free_disk_bytes,
-            } => {
-                let mut settings = vec![
-                    ("cache_httpfs_type", "'on_disk'".to_owned()),
-                    ("cache_httpfs_cache_block_size", block_size.to_string()),
-                    (
-                        "cache_httpfs_disk_cache_reader_enable_memory_cache",
-                        (*max_in_memory_blocks != 0).to_string(),
-                    ),
-                    (
-                        "cache_httpfs_min_disk_bytes_for_cache",
-                        min_free_disk_bytes.to_string(),
-                    ),
-                ];
-                if *max_in_memory_blocks != 0 {
-                    settings.push((
-                        "cache_httpfs_disk_cache_reader_mem_cache_block_count",
-                        max_in_memory_blocks.to_string(),
-                    ));
-                }
-                let directory = directory.as_deref().unwrap_or(default_directory);
-                // Clear the native multi-directory override to honor the single directory.
-                settings.push(("cache_httpfs_cache_directories_config", "''".to_owned()));
-                settings.push((
-                    "cache_httpfs_cache_directory",
-                    format!("'{}'", directory.to_string_lossy().replace('\'', "''")),
-                ));
-                settings
-            }
-        };
-        Ok(settings
-            .into_iter()
-            .map(|(name, value)| format!("SET GLOBAL {name} = {value};"))
-            .collect())
+            } => duckdb_session_wrapper::CachePolicy::OnDisk {
+                directory: directory.clone(),
+                block_size: *block_size,
+                max_in_memory_blocks: *max_in_memory_blocks,
+                min_free_disk_bytes: *min_free_disk_bytes,
+            },
+        }
     }
 }
