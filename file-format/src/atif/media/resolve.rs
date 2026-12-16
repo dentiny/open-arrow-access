@@ -2,17 +2,21 @@ use std::{path::Path, sync::Arc};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use open_arrow_access_core::{
-    ByteReadOptions, ByteReadRequest, Error, ErrorKind, ObjectRef, ReadRequest, Result, read_object,
+    ByteReadOptions, ByteReadRequest, Error, ErrorKind, Result, read_object,
 };
 use percent_encoding::percent_decode_str;
 use url::Url;
 
 use super::Storage;
 
-#[derive(Clone)]
+enum Base {
+    Remote(Url),
+    Directory(std::path::PathBuf),
+}
+
 pub(super) struct Resolver {
     media: Arc<Storage>,
-    document: ObjectRef,
+    base: Base,
     options: ByteReadOptions,
 }
 
@@ -21,11 +25,16 @@ fn invalid(message: &'static str) -> Error {
 }
 
 impl Resolver {
-    pub(super) fn new(media: Arc<Storage>, request: &ReadRequest) -> Self {
+    pub(super) fn new(media: Arc<Storage>, document: &str, options: ByteReadOptions) -> Self {
+        let path = Path::new(document);
+        let base = match Url::parse(document) {
+            Ok(url) if !url.cannot_be_a_base() && !path.is_absolute() => Base::Remote(url),
+            _ => Base::Directory(path.parent().unwrap_or(Path::new("")).to_owned()),
+        };
         Self {
             media,
-            document: request.object.clone(),
-            options: request.byte_options,
+            base,
+            options,
         }
     }
 
@@ -43,31 +52,35 @@ impl Resolver {
                 Ok(bytes)
             };
         }
-        let locator = resolve(self.document.locator(), reference)?;
+        let locator = self.resolve(reference)?;
+        let signed = locator.contains('?');
         let request = ByteReadRequest::new(locator).with_options(self.options);
-        let signed = request.object.locator().contains('?');
-        read_object(self.media.as_ref(), request, "atif_media")
-            .await
-            .map_err(|error| {
-                if signed {
-                    // Backend diagnostics and their source chains can include signed URLs.
-                    Error::new(
-                        error.kind(),
-                        "atif_media",
-                        "failed to read media URL with query parameters",
-                    )
-                } else {
-                    error
-                }
-            })
+        let result = read_object(self.media.as_ref(), request, "atif_media").await;
+        // Backend errors and their source chains may contain the entire signed URL.
+        match result {
+            Err(e) if signed => Err(Error::new(
+                e.kind(),
+                "atif_media",
+                "failed to read media URL with query parameters",
+            )),
+            other => other,
+        }
     }
-}
 
-fn resolve(document: &str, reference: &str) -> Result<String> {
-    if let Ok(base) = Url::parse(document)
-        && !base.cannot_be_a_base()
-        && !Path::new(document).is_absolute()
-    {
+    fn resolve(&self, reference: &str) -> Result<String> {
+        let base = match &self.base {
+            Base::Remote(url) => url,
+            Base::Directory(parent) => {
+                if Path::new(reference).is_absolute() || Url::parse(reference).is_ok() {
+                    return Ok(reference.to_owned());
+                }
+                return parent
+                    .join(reference)
+                    .into_os_string()
+                    .into_string()
+                    .map_err(|_| invalid("invalid media path"));
+            }
+        };
         let url = base
             .join(reference)
             .map_err(|_| invalid("invalid media URL"))?;
@@ -84,16 +97,6 @@ fn resolve(document: &str, reference: &str) -> Result<String> {
                 "media reference leaves the document origin",
             ));
         }
-        return Ok(url.into());
+        Ok(url.into())
     }
-    let path = Path::new(reference);
-    if path.is_absolute() || Url::parse(reference).is_ok() {
-        return Ok(reference.to_owned());
-    }
-    let parent = Path::new(document).parent().unwrap_or(Path::new(""));
-    parent
-        .join(path)
-        .into_os_string()
-        .into_string()
-        .map_err(|_| invalid("invalid media path"))
 }
