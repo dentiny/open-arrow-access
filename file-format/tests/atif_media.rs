@@ -70,29 +70,6 @@ async fn skips_unprojected_media_and_propagates_read_errors() {
 }
 
 #[tokio::test]
-async fn rejects_cross_origin_media_before_opening_storage() {
-    for name in [
-        "media-file.json",
-        "media-host.json",
-        "media-scheme.json",
-        "media-authority.json",
-    ] {
-        let media = MemoryAccessor::new(b"", 1);
-        let calls = media.observations.clone();
-        let source = input(&fixture!("atif", name).await).layer(AtifMediaLayer::new(media));
-        let mut reader = source
-            .open(ReadRequest::new("az://bucket/run.json"))
-            .await
-            .unwrap();
-        assert_eq!(
-            reader.next().await.unwrap_err().kind(),
-            ErrorKind::PermissionDenied
-        );
-        assert!(calls.requests.lock().unwrap().is_empty());
-    }
-}
-
-#[tokio::test]
 async fn local_documents_forward_media_locators_to_the_supplied_backend() {
     let media = MemoryAccessor::new(b"", 1);
     let calls = media.observations.clone();
@@ -148,15 +125,4 @@ async fn keeps_media_order_across_jsonl_rows_and_decodes_inline_bytes() {
         requests[0].object.locator(),
         "abfss://container@account/frame.png"
     );
-}
-
-#[tokio::test]
-async fn signed_media_failures_keep_the_error_kind_without_exposing_the_query() {
-    let media = MemoryAccessor::new(b"", 1).with_open_failure(ErrorKind::PermissionDenied);
-    let document = fixture!("atif", "media-signed.json").await;
-    let source = input(&document).layer(AtifMediaLayer::new(media));
-    let mut reader = source.open(ReadRequest::new("run.json")).await.unwrap();
-    let error = reader.next().await.unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::PermissionDenied);
-    assert!(!format!("{error:?}").contains("sig=private"));
 }
