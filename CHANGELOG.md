@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- Add optional `AtifMediaLayer` (`format-atif` / `atif`) to embed ATIF image and audio bytes using caller-provided storage.
+## 0.22.8 - 2026-12-15
+
+- Release all eight public workspace crates at 0.22.8 with aligned internal dependency requirements.
+- Add `AtifMediaLayer` to the existing ATIF feature to embed image and audio bytes through caller-provided storage. Reads preserve the original JSON and skip media I/O when `steps` is projected out (#795).
+- Use `duckdb-session-wrapper` 0.1.0 for DuckDB connection and cache management (#794).
+- Refresh locked dependencies including pin-project-lite and serde (#793).
 
 ## 0.22.7 - 2026-12-11
 
