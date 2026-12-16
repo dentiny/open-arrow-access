@@ -1,0 +1,1 @@
+{"schema_version":"ATIF-v1.8","agent":{"name":"fixture","version":"1"},"steps":[{"step_id":1,"source":"user","message":[{"type":"image","source":{"media_type":"image/png","path":"frame.png"}},{"type":"image","source":{"media_type":"image/png","path":"az://container/image"}},{"type":"image","source":{"media_type":"image/png","path":"custom://host/frame?sig=x"}}]}]}

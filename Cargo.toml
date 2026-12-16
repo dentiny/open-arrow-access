@@ -45,6 +45,7 @@ async-compression = { version = "0.4.50", default-features = false, features = [
 async-trait = "0.1.91"
 async_zip = { version = "0.0.19", default-features = false, features = ["deflate"] }
 atif-arrow = "0.5.2"
+base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 http = "1"
 indexmap = "2"

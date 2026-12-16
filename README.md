@@ -55,6 +55,27 @@ cargo run --locked --example read_parquet --features format-parquet -- testdata/
 Readers own their resources. Drop a reader to stop consuming it; after cancelling
 a pending read, drop that reader too.
 
+## Embed ATIF images and audio
+
+With `format-atif` enabled, add `AtifMediaLayer` to replace nested
+`source.path` strings with `LargeBinary` values. The ordinary ATIF reader keeps paths unchanged.
+
+```rust,ignore
+use open_arrow_access::{Accessor, AccessorExt, ReadRequest};
+use open_arrow_access::file_format::atif::{AtifAccessor, AtifFormat, AtifMediaLayer};
+
+let source = AtifAccessor::new(trajectories, AtifFormat::Json)
+    .layer(AtifMediaLayer::new(media_storage));
+let mut reader = source.open(ReadRequest::new("run/trajectory.json")).await?;
+```
+
+Both inputs are byte accessors. The media accessor receives object paths
+relative to the document directory or resolved URLs. It controls credentials,
+redirects and allowed locations. Use a restricted accessor for untrusted data.
+Remote documents can reference only same-origin URLs or inline data.
+Projecting out `steps` skips media I/O. Each batch holds complete media bytes,
+so use a small batch size for large payloads. The layer preserves `raw_json`.
+
 ## Query a local or remote DuckDB metadata file
 
 The shared DuckDB utility can query existing local databases, including persisted

@@ -7,7 +7,14 @@ repository.workspace = true
 description = "Arrow file-format readers for Open Arrow Access"
 
 [features]
-atif = ["dep:atif-arrow"]
+atif = [
+    "dep:atif-arrow",
+    "dep:arrow-array",
+    "dep:arrow-schema",
+    "dep:base64",
+    "dep:percent-encoding",
+    "dep:url",
+]
 csv = [
     "dep:arrow-array",
     "dep:arrow-csv",
@@ -37,6 +44,7 @@ arrow-csv = { workspace = true, optional = true }
 arrow-json = { workspace = true, optional = true }
 arrow-schema = { workspace = true, optional = true }
 atif-arrow = { workspace = true, optional = true }
+base64 = { workspace = true, optional = true }
 bytes = { workspace = true, optional = true }
 csv = { workspace = true, optional = true }
 csv-async = { workspace = true, optional = true }
@@ -46,8 +54,10 @@ open-arrow-access-core.workspace = true
 open-arrow-access-decompression.workspace = true
 open-arrow-access-layers = { workspace = true, optional = true }
 parquet = { workspace = true, optional = true }
+percent-encoding = { workspace = true, optional = true }
 regex = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+url = { workspace = true, optional = true }
 warc = { workspace = true, optional = true }
 xml-arrow = { workspace = true, optional = true }
 
@@ -80,6 +90,10 @@ workspace = true
 
 [[test]]
 name = "atif"
+required-features = ["atif"]
+
+[[test]]
+name = "atif_media"
 required-features = ["atif"]
 
 [[test]]
