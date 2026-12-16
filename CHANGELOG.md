@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional `AtifMediaLayer` (`format-atif-media` / `atif-media`) to embed ATIF image and audio bytes using caller-provided storage.
+
 ## 0.22.7 - 2026-12-11
 
 - Release all eight public workspace crates at 0.22.7 with aligned internal dependency requirements.
