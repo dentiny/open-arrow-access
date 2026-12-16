@@ -26,7 +26,7 @@ prepared with a zero timestamp; all inputs are project-authored.
 Facade feature: `format-atif`. Run the owning component tests from the repository root:
 
 ```sh
-cargo test --locked -p open-arrow-access-file-format --no-default-features --features atif-media
+cargo test --locked -p open-arrow-access-file-format --no-default-features --features atif
 ```
 
 Read fixtures directly or through the shared memory accessor. Preserve exact

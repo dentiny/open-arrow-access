@@ -7,9 +7,8 @@ repository.workspace = true
 description = "Arrow file-format readers for Open Arrow Access"
 
 [features]
-atif = ["dep:atif-arrow"]
-atif-media = [
-    "atif",
+atif = [
+    "dep:atif-arrow",
     "dep:arrow-array",
     "dep:arrow-schema",
     "dep:base64",
@@ -95,7 +94,7 @@ required-features = ["atif"]
 
 [[test]]
 name = "atif_media"
-required-features = ["atif-media"]
+required-features = ["atif"]
 
 [[test]]
 name = "csv"

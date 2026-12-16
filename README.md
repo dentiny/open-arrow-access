@@ -57,8 +57,8 @@ a pending read, drop that reader too.
 
 ## Embed ATIF images and audio
 
-Enable `format-atif-media` to replace nested `source.path` strings with
-`LargeBinary` values. The ordinary ATIF reader keeps paths unchanged.
+With `format-atif` enabled, add `AtifMediaLayer` to replace nested
+`source.path` strings with `LargeBinary` values. The ordinary ATIF reader keeps paths unchanged.
 
 ```rust,ignore
 use open_arrow_access::{Accessor, AccessorExt, ReadRequest};

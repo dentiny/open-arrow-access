@@ -111,7 +111,6 @@ duckdb = ["open-arrow-access-service/duckdb"]
 # Has no effect unless DuckDB is enabled by `duckdb` or a service that needs it.
 duckdb-bundled = ["open-arrow-access-service/duckdb-bundled"]
 format-atif = ["open-arrow-access-file-format/atif"]
-format-atif-media = ["format-atif", "open-arrow-access-file-format/atif-media"]
 format-csv = ["open-arrow-access-file-format/csv"]
 format-json = ["open-arrow-access-file-format/json"]
 format-parquet = ["open-arrow-access-file-format/parquet"]

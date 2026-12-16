@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add optional `AtifMediaLayer` (`format-atif-media` / `atif-media`) to embed ATIF image and audio bytes using caller-provided storage.
+- Add optional `AtifMediaLayer` (`format-atif` / `atif`) to embed ATIF image and audio bytes using caller-provided storage.
 
 ## 0.22.7 - 2026-12-11
 
