@@ -145,9 +145,11 @@ fn query_statement<P: Params>(
     // The binding's Arrow iterator panics on fetch errors. Use the fallible
     // step API, as the provider-specific metadata queries do.
     while let Some(batch) = statement.step().map_err(error::database)? {
-        emit(RecordBatch::from(&batch))?;
+        emit(crate::duckdb::bridge::from_db(
+            ::duckdb::arrow::record_batch::RecordBatch::from(&batch),
+        )?)?;
     }
-    Ok(schema)
+    super::bridge::schema(schema)
 }
 
 #[cfg(test)]

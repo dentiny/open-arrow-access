@@ -61,7 +61,9 @@ pub(super) fn query(
             let Some(batch) = statement.step().map_err(db_error)? else {
                 break;
             };
-            let batch = RecordBatch::from(&batch);
+            let batch = crate::duckdb::bridge::from_db(
+                ::duckdb::arrow::record_batch::RecordBatch::from(&batch),
+            )?;
             let columns = batch
                 .columns()
                 .iter()

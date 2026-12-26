@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-26
+
+- Upgrade the public Arrow and Parquet types to 59 and DataFusion to 55.
+- Use atif-arrow 0.6 and xml-arrow 0.4.
+- Keep registry DuckDB 1.5.6 support with an in-memory Arrow IPC conversion when the binding exposes Arrow 58. This adds serialization work on the DuckDB path.
+
 ## 0.22.8 - 2026-12-15
 
 - Release all eight public workspace crates at 0.22.8 with aligned internal dependency requirements.

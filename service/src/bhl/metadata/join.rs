@@ -87,7 +87,9 @@ pub(super) fn for_each(
                 ),
             ])
             .map_err(error::arrow)?;
-            appender.append_record_batch(batch).map_err(error::duckdb)?;
+            appender
+                .append_record_batch(crate::duckdb::bridge::to_db(batch)?)
+                .map_err(error::duckdb)?;
             offset = end;
             parsed_identities.extend(identities);
         }
@@ -118,7 +120,9 @@ pub(super) fn for_each(
             .map_err(error::duckdb)?;
         let _ = statement.stream_arrow([]).map_err(error::duckdb)?;
         while let Some(batch) = statement.step().map_err(error::duckdb)? {
-            let batch = RecordBatch::from(&batch);
+            let batch = crate::duckdb::bridge::from_db(
+                ::duckdb::arrow::record_batch::RecordBatch::from(&batch),
+            )?;
             let indices = batch
                 .column(0)
                 .as_any()
