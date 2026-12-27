@@ -20,7 +20,7 @@ members = [
 resolver = "3"
 
 [workspace.package]
-version = "0.23.0"
+version = "0.23.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/dentiny/open-arrow-access"
@@ -74,11 +74,11 @@ futures = { version = "0.3", default-features = false, features = ["std", "async
 glob = "0.3.4"
 memchr = "2"
 more-asserts = "0.3.1"
-open-arrow-access-core = { path = "core", version = "0.23.0" }
-open-arrow-access-decompression = { path = "decompression", version = "0.23.0", default-features = false }
-open-arrow-access-file-format = { path = "file-format", version = "0.23.0", default-features = false }
-open-arrow-access-layers = { path = "layers", version = "0.23.0", default-features = false }
-open-arrow-access-storage = { path = "storage", version = "0.23.0", default-features = false }
+open-arrow-access-core = { path = "core", version = "0.23.1" }
+open-arrow-access-decompression = { path = "decompression", version = "0.23.1", default-features = false }
+open-arrow-access-file-format = { path = "file-format", version = "0.23.1", default-features = false }
+open-arrow-access-layers = { path = "layers", version = "0.23.1", default-features = false }
+open-arrow-access-storage = { path = "storage", version = "0.23.1", default-features = false }
 open-arrow-access-test-support = { path = "test-support" }
 opendal = { version = "0.59.5", default-features = false }
 parquet = { version = "59.2.0", default-features = false, features = ["arrow", "async", "snap"] }
@@ -86,9 +86,9 @@ tempfile = "3"
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
-open-arrow-access-dataset = { path = "dataset", version = "0.23.0", default-features = false }
+open-arrow-access-dataset = { path = "dataset", version = "0.23.1", default-features = false }
 
-open-arrow-access-service = { path = "service", version = "0.23.0", default-features = false }
+open-arrow-access-service = { path = "service", version = "0.23.1", default-features = false }
 
 [features]
 blocking = ["dep:arrow-array", "dep:tokio"]
@@ -107,6 +107,7 @@ decompression-zstd = ["open-arrow-access-decompression/zstd"]
 default = ["duckdb", "duckdb-bundled"]
 # Exposes `service::duckdb`; service-arxiv, service-bhl and service-courtlistener enable it.
 duckdb = ["open-arrow-access-service/duckdb"]
+duckdb-arrow59 = ["open-arrow-access-service/duckdb-arrow59"]
 # Standalone consumers embed DuckDB; extensions can use the host C API.
 # Has no effect unless DuckDB is enabled by `duckdb` or a service that needs it.
 duckdb-bundled = ["open-arrow-access-service/duckdb-bundled"]
@@ -151,9 +152,12 @@ layers-all = [
     "layer-unordered-emission",
 ]
 service-arxiv = ["open-arrow-access-service/arxiv"]
+service-arxiv-arrow59 = ["open-arrow-access-service/arxiv-arrow59"]
 service-bhl = ["open-arrow-access-service/bhl"]
+service-bhl-arrow59 = ["open-arrow-access-service/bhl-arrow59"]
 service-biorxiv = ["open-arrow-access-service/biorxiv"]
 service-courtlistener = ["open-arrow-access-service/courtlistener"]
+service-courtlistener-arrow59 = ["open-arrow-access-service/courtlistener-arrow59"]
 service-dataverse = ["open-arrow-access-service/dataverse"]
 service-doab = ["open-arrow-access-service/doab"]
 service-federal-register = ["open-arrow-access-service/federal-register"]

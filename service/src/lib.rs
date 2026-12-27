@@ -5,7 +5,7 @@
 //! explicit; metadata links are never followed automatically.
 
 // Shared DuckDB utilities, also enabled by the providers that need them.
-#[cfg(feature = "duckdb")]
+#[cfg(feature = "duckdb-arrow59")]
 #[allow(dead_code)]
 pub mod duckdb;
 
@@ -18,7 +18,7 @@ mod pagination;
 pub use discovery::ResolvedFileSet;
 pub use open_arrow_access_dataset::file_set::{FileSetAccessor, FileSetRequest};
 
-#[cfg(feature = "courtlistener")]
+#[cfg(feature = "courtlistener-arrow59")]
 pub mod courtlistener;
 
 #[cfg(feature = "gutenberg")]
@@ -47,7 +47,7 @@ mod http_body;
 #[allow(dead_code)]
 mod http_client;
 
-#[cfg(feature = "arxiv")]
+#[cfg(feature = "arxiv-arrow59")]
 pub mod arxiv;
 #[cfg(feature = "dataverse")]
 pub mod dataverse;
@@ -69,7 +69,7 @@ pub mod oai;
 #[cfg(feature = "doab")]
 pub mod doab;
 
-#[cfg(feature = "arxiv")]
+#[cfg(feature = "arxiv-arrow59")]
 pub mod arxiv_metadata;
 
 #[cfg(feature = "hathifiles")]
@@ -102,7 +102,7 @@ pub mod openstax;
 #[cfg(feature = "semantic-scholar")]
 pub mod semantic_scholar;
 
-#[cfg(feature = "bhl")]
+#[cfg(feature = "bhl-arrow59")]
 pub mod bhl;
 
 #[cfg(feature = "regulations")]

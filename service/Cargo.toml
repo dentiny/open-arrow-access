@@ -7,8 +7,9 @@ repository.workspace = true
 description = "Dataset source providers for Open Arrow Access"
 
 [features]
-arxiv = [
-    "duckdb",
+arxiv = ["arxiv-arrow59", "duckdb"]
+arxiv-arrow59 = [
+    "duckdb-arrow59",
     "dep:arrow-cast",
     "tokio/rt",
     "oai",
@@ -18,8 +19,9 @@ arxiv = [
     "open-arrow-access-decompression/tar",
     "open-arrow-access-decompression/gzip",
 ]
-bhl = [
-    "duckdb",
+bhl = ["bhl-arrow59", "duckdb"]
+bhl-arrow59 = [
+    "duckdb-arrow59",
     "tokio/fs",
     "tokio/sync",
     "opendal/services-s3",
@@ -31,12 +33,13 @@ bhl = [
     "open-arrow-access-file-format/csv",
 ]
 biorxiv = ["meca", "dep:chrono"]
-courtlistener = [
+courtlistener = ["courtlistener-arrow59", "duckdb"]
+courtlistener-arrow59 = [
     "arrow-array/chrono-tz",
     "dep:open-arrow-access-decompression",
     "open-arrow-access-decompression/bz2",
     "dep:arrow-cast",
-    "duckdb",
+    "duckdb-arrow59",
     "tokio/rt",
     "tokio/sync",
 ]
@@ -44,7 +47,9 @@ dataverse = []
 default = ["duckdb", "duckdb-bundled"]
 doab = ["oai"]
 # Shared DuckDB utilities (`duckdb` module); arxiv, bhl and courtlistener need them.
-duckdb = ["dep:arrow58", "dep:arrow", "dep:duckdb", "dep:duckdb-session-wrapper"]
+duckdb = ["duckdb-arrow59", "dep:arrow58", "dep:arrow"]
+# Use alone only with a DuckDB binding built against Arrow 59.
+duckdb-arrow59 = ["dep:duckdb", "dep:duckdb-session-wrapper"]
 # Only adds bundling when DuckDB is already enabled, so it costs nothing otherwise.
 duckdb-bundled = ["duckdb?/bundled", "duckdb?/parquet", "duckdb-session-wrapper?/bundled"]
 federal-register = []

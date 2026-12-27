@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.23.1 - 2026-12-26
+
+- Add opt-in Arrow 59 DuckDB features for bindings built with Arrow 59. These pass batches directly and avoid the Arrow 58 IPC dependency.
+- Keep the existing features and IPC fallback for DuckDB 1.5.6 from crates.io.
+
 ## 0.23.0 - 2026-12-26
 
 - Upgrade the public Arrow and Parquet types to 59 and DataFusion to 55.
