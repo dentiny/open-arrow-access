@@ -10,6 +10,7 @@
 //! with every clone.
 //! `DuckDbDatabase` provides a general SQL interface returning Arrow batches
 //! without requiring a provider feature.
+pub(crate) mod bridge;
 mod cache;
 pub use cache::CachePolicy;
 

@@ -143,7 +143,7 @@ Enable the upstream backend and transport features alongside your chosen format:
 
 ```toml
 [dependencies]
-open-arrow-access = { version = "0.12.1", features = ["format-parquet"] }
+open-arrow-access = { version = "0.23", features = ["format-parquet"] }
 opendal = { version = "0.59.5", default-features = false, features = ["services-s3", "http-transport-reqwest"] }
 ```
 
@@ -184,7 +184,7 @@ see [storage requirements](support.md#storage).
 ## Read compressed JSONL
 
 Enable `format-json` and `decompression-gzip`. JSON/CSV require an explicit Arrow
-schema; add `arrow-schema = "58"` to construct its fields. This complete reader
+schema; add `arrow-schema = "59"` to construct its fields. This complete reader
 function accepts a caller-configured operator:
 
 ```rust,no_run

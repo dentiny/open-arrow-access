@@ -44,7 +44,7 @@ dataverse = []
 default = ["duckdb", "duckdb-bundled"]
 doab = ["oai"]
 # Shared DuckDB utilities (`duckdb` module); arxiv, bhl and courtlistener need them.
-duckdb = ["dep:duckdb", "dep:duckdb-session-wrapper"]
+duckdb = ["dep:arrow58", "dep:arrow", "dep:duckdb", "dep:duckdb-session-wrapper"]
 # Only adds bundling when DuckDB is already enabled, so it costs nothing otherwise.
 duckdb-bundled = ["duckdb?/bundled", "duckdb?/parquet", "duckdb-session-wrapper?/bundled"]
 federal-register = []
@@ -93,9 +93,11 @@ format-xml = [
 oai = ["format-xml"]
 
 [dependencies]
-# Keep DuckDB on the Arrow 58 binding line used by the public workspace.
+# Enable IPC on both the registry DuckDB Arrow re-export and the public Arrow API.
+arrow58 = { package = "arrow", version = "58.4", default-features = false, features = ["ipc"], optional = true }
+arrow = { version = "59.2", default-features = false, features = ["ipc"], optional = true }
 duckdb = { version = "~1.10506.1", default-features = false, features = ["appender-arrow"], optional = true }
-duckdb-session-wrapper = { version = "0.1.0", default-features = false, optional = true }
+duckdb-session-wrapper = { version = "=0.1.0", default-features = false, optional = true }
 arrow-cast = { workspace = true, optional = true }
 sha2 = { version = "0.11", optional = true }
 regex = { workspace = true, optional = true }
