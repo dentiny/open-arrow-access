@@ -3216,7 +3216,7 @@ checksum = "269bca4c2591a28585d6bf10d9ed0332b7d76900a1b02bec41bdc3a2cdcda107"
 
 [[package]]
 name = "open-arrow-access"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow-array 59.3.3",
  "arrow-schema 59.3.3",
@@ -3236,7 +3236,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-core"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow-array 59.3.3",
  "arrow-schema 59.3.3",
@@ -3253,7 +3253,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-dataset"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow-array 59.3.3",
  "arrow-schema 59.3.3",
@@ -3276,7 +3276,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-decompression"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "astral-tokio-tar",
  "async-compression",
@@ -3297,7 +3297,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-file-format"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow-array 59.3.3",
  "arrow-csv",
@@ -3332,7 +3332,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-layers"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow-array 59.3.3",
  "arrow-buffer 59.3.3",
@@ -3353,7 +3353,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-service"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow 58.4.2",
  "arrow 59.3.3",
@@ -3397,7 +3397,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-storage"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "futures",
  "http",
@@ -3416,7 +3416,7 @@ dependencies = [
 
 [[package]]
 name = "open-arrow-access-test-support"
-version = "0.23.0"
+version = "0.23.1"
 dependencies = [
  "arrow-array 59.3.3",
  "futures",

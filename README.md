@@ -76,6 +76,19 @@ Remote documents can reference only same-origin URLs or inline data.
 Projecting out `steps` skips media I/O. Each batch holds complete media bytes,
 so use a small batch size for large payloads. The layer preserves `raw_json`.
 
+## DuckDB bindings built with Arrow 59
+
+The default features support DuckDB 1.5.6 from crates.io, which uses Arrow 58.
+If your workspace patches DuckDB to use Arrow 59, set `default-features = false`
+and enable `duckdb-arrow59` or the providers you need from
+`service-arxiv-arrow59`, `service-bhl-arrow59` and `service-courtlistener-arrow59`.
+Add `duckdb-bundled` if you build the engine from source.
+
+These features pass record batches directly and require matching Arrow types
+at compile time. Cargo combines features across consumers. Enabling the default
+features, `duckdb` or any of those three providers without the `-arrow59` suffix
+also pulls in the Arrow 58 compatibility dependencies.
+
 ## Query a local or remote DuckDB metadata file
 
 The shared DuckDB utility can query existing local databases, including persisted

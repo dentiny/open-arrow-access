@@ -10,6 +10,8 @@
 //! with every clone.
 //! `DuckDbDatabase` provides a general SQL interface returning Arrow batches
 //! without requiring a provider feature.
+// If any consumer requests registry compatibility, keep the IPC fallback.
+#[cfg_attr(not(feature = "duckdb"), path = "native.rs")]
 pub(crate) mod bridge;
 mod cache;
 pub use cache::CachePolicy;
